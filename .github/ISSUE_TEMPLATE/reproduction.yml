@@ -1,0 +1,30 @@
+name: Benchmark reproduction
+description: Share existing matched before/after results, including failures
+title: "[Reproduction] "
+body:
+  - type: input
+    id: device
+    attributes:
+      label: GPU, PCI ID, system, kernel and driver
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: Benchmark commit and source hash
+    validations:
+      required: true
+  - type: textarea
+    id: methodology
+    attributes:
+      label: Matched settings and safety conditions
+      description: Include power cap, actual draw, temperatures, CPU state, software versions, workload and seed.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Stock vs unlocked results and failures
+      description: Attach only sanitized summaries or logs. No unsupported hardware activation is required.
+    validations:
+      required: true

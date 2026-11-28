@@ -1,0 +1,29 @@
+name: GPU compatibility report
+description: Contribute a GPU inventory without modifying firmware
+title: "[GPU] "
+body:
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU model and PCI device ID
+      placeholder: RTX 4070 Laptop / PCI ID
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: System model, Linux distribution, kernel and driver
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Sanitized tensorctl doctor --json output
+      description: Remove serials, usernames, private paths and secrets. Do not change GPU firmware to submit this report.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional notes or limitations

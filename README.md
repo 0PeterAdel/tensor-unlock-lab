@@ -1,24 +1,48 @@
 <div align="center">
 
+<img src="assets/banner.svg" alt="Tensor Unlock Lab — independent GPU research, measured gains on RTX 4060 Laptop" width="100%"/>
+
 # Tensor Unlock Lab
-### Unlock. Optimize. Validate.
 
-**Evidence-driven NVIDIA RTX Tensor Core performance research on Linux.**
+### Beyond GPU Unlock — performance, precision, and reproducibility.
 
-![Status](https://img.shields.io/badge/status-research%20preview-orange) ![Platform](https://img.shields.io/badge/platform-Linux-blue) ![GPU](https://img.shields.io/badge/validated-RTX%204060%20Laptop-76B900) ![License](https://img.shields.io/badge/license-MIT-green)
+[![CI](https://github.com/0PeterAdel/tensor-unlock-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/0PeterAdel/tensor-unlock-lab/actions/workflows/ci.yml)
+[![Stars](https://img.shields.io/github/stars/0PeterAdel/tensor-unlock-lab?style=flat&color=76b900)](https://github.com/0PeterAdel/tensor-unlock-lab/stargazers)
+[![Forks](https://img.shields.io/github/forks/0PeterAdel/tensor-unlock-lab)](https://github.com/0PeterAdel/tensor-unlock-lab/forks)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Linux](https://img.shields.io/badge/Linux-NVIDIA%20RTX-76b900)
+![Status](https://img.shields.io/badge/status-research%20preview-orange)
 
-**86.55% observed native compute gain · 205.23 effective TFLOPS · 16.30% observed BF16 training gain**
+**+86.55% native FP8 dense · 205.23 effective FP8 sparse TFLOPS · +16.30% BF16 training**
 
-[Quick start](#quick-start) · [Benchmarks](#measured-results) · [Compatibility](#compatibility) · [Contribute](CONTRIBUTING.md)
+[Quick start](#quick-start) · [Performance](#measured-results) · [What sets us apart](#what-sets-us-apart) · [Compatibility](#compatibility) · [Contribute](#contribute)
+
+[Report your GPU](https://github.com/0PeterAdel/tensor-unlock-lab/issues/new?template=compatibility.yml) · [Join the discussion](https://github.com/0PeterAdel/tensor-unlock-lab/discussions) · [Fork & contribute](https://github.com/0PeterAdel/tensor-unlock-lab/fork)
 
 </div>
 
 > [!WARNING]
-> Research preview: currently diagnostics, offline reports and opt-in experimental benchmark wrappers. The original sources are archived in the repository. The native tensor-probe wrapper has passed a first reference-device run; the other wrappers are pending GPU validation. Automated installation/rollback is not implemented. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
+> Research preview: currently diagnostics, offline reports and opt-in experimental benchmark wrappers. The original sources are archived in the repository. The native tensor-probe and promoted FP8 accuracy wrappers have passed reference-device runs; three wrappers remain pending. Automated installation/rollback is not implemented. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
 
 ## Why this project?
 
 Tensor Unlock Lab separates hardware acceleration, numerical correctness and application-level throughput. It documents what improves, what does not, and how to compare the same workload before and after an experimental GPU configuration change. The underlying unlock mechanism is from [Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock); this independent research and validation effort is not the original unlock mechanism and is not affiliated with NVIDIA or Acer.
+
+## What sets us apart
+
+A GPU unlock is the starting point, not the finish line. Tensor Unlock Lab extends the research workflow beyond boot-time activation with native CUDA experiments, numerical verification, sparse Tensor Core kernels, workload tuning and reproducible reporting.
+
+| Research dimension | Tensor Unlock Lab |
+|---|---|
+| Unlock foundation | Uses the original [Zagitta/gpu-unlock](https://github.com/Zagitta/gpu-unlock) mechanism; full credit to its maintainers |
+| Native precision coverage | FP8 E4M3/E5M2, mixed formats, INT4/INT8, FP16/BF16/TF32 |
+| Numerical research | Random and long-accumulation FP8 tests; explicit FP32 promotion |
+| Structured sparsity | Native FP8, TF32 and integer benchmarks |
+| Real AI | Measured BF16 training and quantized LLM inference; negative results included |
+| Reproducibility | 24 hash-pinned historical sources, offline report comparator, reference-profile execution gates |
+| Community | Open compatibility reporting, independent replication and small PRs welcome |
+
+The upstream README focuses on unlocking tensor throughput and broad GPU support. Our contribution is a deeper, independently documented measurement and optimization layer. We observed FP8 kernel gains even though upstream describes no expected speedup for FP8 models in its typical workload table. These are different workloads, not contradictory head-to-head results. **No controlled comparison establishes that our implementation is faster than upstream or every other unlock project.** Upstream remains the source of the unlock itself; our own accumulation and workload optimizations are separate.
 
 ## Quick start
 
@@ -52,9 +76,11 @@ The [source staging guide](docs/IMPORT.md) documents a local-only, allowlisted i
 
 ## Experimental benchmarks
 
-List workloads with `python3 tensorctl benchmark`. On the reference laptop only, opt in with `python3 tensorctl benchmark tensor-probe --run --out results/probe-01`. See [requirements and safety limits](docs/BENCHMARKS.md). The tensor-probe wrapper passed 768/768 numerical checks on the reference device on 2026-11-29; other wrappers are pending validation. See [validation record](research/validation/2026-11-29-tensor-probe.md).
+List workloads with `python3 tensorctl benchmark`. On the reference laptop only, opt in with `python3 tensorctl benchmark tensor-probe --run --out results/probe-01`. See [requirements and safety limits](docs/BENCHMARKS.md). The tensor-probe wrapper passed 768/768 numerical checks and the promoted FP8 wrapper passed 545,792/545,792 numerical values on the reference device. The integer wrapper stopped at a CPU thermal gate; GEMM and memory wrappers remain pending. See [native probe](research/validation/2026-11-29-tensor-probe.md) and [FP8 validation](research/validation/2026-11-29-fp8.md).
 
 ## Measured results
+
+![Measured before and after compute throughput](assets/performance.svg)
 
 Author-reported local measurements, November 2026. These historical results are not generated by the current preview CLI. Stock and unlocked runs used an 80 W enforced power limit; actual draw varied.
 
@@ -90,6 +116,12 @@ Q4 LLM decoding    ~0–2%   ▏
 ```
 
 Sparse throughput counts logical dense-equivalent operations, not physical dense FLOPS. No broad gaming, VRAM-capacity or memory-bandwidth gain is claimed. Actual power draw increased in several unlocked tests despite the unchanged cap.
+
+## Numerical accuracy
+
+![FP8 accumulation diagnostic and correction](assets/accuracy.svg)
+
+Our chunked FP32 promotion is a custom-kernel correction, not a universal fix to the GPU or its drivers. It passed the tested patterns in both stock and unlocked modes.
 
 ## Research milestones
 
@@ -130,7 +162,14 @@ See [methodology](docs/METHODOLOGY.md). Results are author-reported from local l
 
 ## Contribute
 
-Have another NVIDIA GPU? Start with read-only diagnostics and submit a sanitized [compatibility report](https://github.com/0PeterAdel/tensor-unlock-lab/issues/new?template=compatibility.md). Independent before/after results and failed tests are equally valuable. Do not attempt an unvalidated firmware change just to submit a report. See [contribution guidelines](CONTRIBUTING.md) or join [Discussions](https://github.com/0PeterAdel/tensor-unlock-lab/discussions).
+**Your GPU can help build the next compatibility entry. No firmware modification is needed to contribute.**
+
+1. Clone and run `python3 tensorctl doctor --json`.
+2. Review and redact the output, then submit a [GPU compatibility report](https://github.com/0PeterAdel/tensor-unlock-lab/issues/new?template=compatibility.yml).
+3. Already have matched benchmark data? Submit a [reproduction report](https://github.com/0PeterAdel/tensor-unlock-lab/issues/new?template=reproduction.yml), including failures.
+4. Want to write code? Browse [good first issues](https://github.com/0PeterAdel/tensor-unlock-lab/labels/good%20first%20issue), read [CONTRIBUTING.md](CONTRIBUTING.md), fork and open a PR.
+
+If this research helps you, consider starring the repository or sharing it with CUDA, PyTorch and local AI communities. Independent replication matters more than stars.
 
 ## Credit and license
 
