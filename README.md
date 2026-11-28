@@ -14,7 +14,7 @@
 </div>
 
 > [!WARNING]
-> Research preview: currently a read-only diagnostic CLI and a research-results summary. The original local benchmark suite and automated installation/rollback have not yet been integrated or validated as a distributable release. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
+> Research preview: currently a read-only diagnostic CLI, offline report comparison and research-results summary. The original local benchmark suite and automated installation/rollback have not yet been integrated or validated as a distributable release. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
 
 ## Why this project?
 
@@ -22,7 +22,7 @@ Tensor Unlock Lab separates hardware acceleration, numerical correctness and app
 
 ## Quick start
 
-Linux, Git, Python 3.9+ and nvidia-smi required. Clone and run the read-only diagnostic in one command:
+Linux, Git, Python 3.11+ and nvidia-smi required. Clone and run the read-only diagnostic in one command:
 
 ```bash
 git clone https://github.com/0PeterAdel/tensor-unlock-lab.git && cd tensor-unlock-lab && python3 tensorctl doctor
@@ -35,6 +35,16 @@ python3 tensorctl doctor --json > gpu-diagnostic.json
 ```
 
 No root access, firmware writes, driver changes, package installation or data uploads are performed by the diagnostic. A missing or null target is not proof of an entirely unmodified system. Review diagnostic output before sharing it.
+
+## Offline Stock vs Unlocked reports
+
+Compare existing local benchmark summaries without running GPU workloads:
+
+```bash
+python3 tensorctl report --stock stock/summary.json --unlocked unlocked/summary.json
+```
+
+Supports multiple summaries per arm, training metadata validation, Ollama prompt matching and output hash audit. See [report documentation](docs/REPORTS.md) for limitations.
 
 ## Development: original benchmark source intake
 
@@ -107,7 +117,8 @@ See [methodology](docs/METHODOLOGY.md). Results are author-reported from local l
 - [x] Add a local-only source staging helper and CPU-only test suite.
 - [ ] Receive, review and import original benchmark source and redacted evidence.
 - [ ] Build a portable benchmark CLI, explicit compatibility gate and tested recovery workflow.
-- [ ] Add CPU/GPU telemetry, numerical test suites and report generation.
+- [x] Add offline training and Ollama summary comparison.
+- [ ] Add portable CPU/GPU telemetry and numerical test suites.
 - [ ] Collect independent results, including negative outcomes and unsupported GPUs.
 
 ## Contribute
