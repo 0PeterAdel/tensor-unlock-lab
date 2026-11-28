@@ -1,0 +1,3 @@
+# Contributing
+
+Submit positive, negative and inconclusive results. Start with read-only diagnostics. Include GPU PCI ID, model, laptop/board, kernel, driver, power cap, test revision, settings and per-run results; redact serial numbers, usernames, paths, UUIDs and secrets. For matched comparisons, freeze the workload, seed, model revision, binaries, power profile, temperature gates and CPU configuration. Report failures rather than discarding them. Do not claim new hardware support from a name match or one successful run. Preserve upstream attribution and licenses. Submit small, reviewable pull requests with tests.

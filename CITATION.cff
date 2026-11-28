@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this research toolkit, please cite it."
+title: "Tensor Unlock Lab"
+type: software
+authors:
+  - family-names: Adel
+    given-names: Peter
+license: MIT
+repository-code: "https://github.com/0PeterAdel/tensor-unlock-lab"
+keywords:
+  - NVIDIA RTX
+  - CUDA
+  - Tensor Cores
+  - GPU benchmarking
+  - FP8
+  - BF16
+  - structured sparsity

@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+*.pem
+*.key
+*.gguf
+*.safetensors
+*.log
+gpu-diagnostic.json
+reports/raw/
+backups/

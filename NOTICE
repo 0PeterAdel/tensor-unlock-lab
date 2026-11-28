@@ -1,0 +1,4 @@
+Tensor Unlock Lab — original research documentation and diagnostic tooling by Peter Adel (0PeterAdel).
+Underlying unlock mechanism: Zagitta/gpu-unlock, https://github.com/Zagitta/gpu-unlock
+Local experiment upstream revision reported: 7eb51bccae0a0b7e599e084d971170e9a1e82d0c.
+Upstream source, firmware, binaries and model weights are not redistributed here. Preserve all upstream notices and verify each component's license before integration. Local installation records reference GPL-2.0, CMP40HX-MIT, NVIDIA-MIT and NVIDIA firmware notices; these are not a substitute for inspecting original license files.
