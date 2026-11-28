@@ -14,7 +14,7 @@
 </div>
 
 > [!WARNING]
-> Research preview: currently diagnostics, offline reports and opt-in experimental benchmark wrappers. The original sources are archived in the repository. The new wrappers are pending GPU validation; automated installation/rollback is not implemented. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
+> Research preview: currently diagnostics, offline reports and opt-in experimental benchmark wrappers. The original sources are archived in the repository. The native tensor-probe wrapper has passed a first reference-device run; the other wrappers are pending GPU validation. Automated installation/rollback is not implemented. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
 
 ## Why this project?
 
@@ -52,7 +52,7 @@ The [source staging guide](docs/IMPORT.md) documents a local-only, allowlisted i
 
 ## Experimental benchmarks
 
-List workloads with `python3 tensorctl benchmark`. On the reference laptop only, opt in with `python3 tensorctl benchmark tensor-probe --run --out results/probe-01`. See [requirements and safety limits](docs/BENCHMARKS.md). These new wrappers are not yet GPU-validated.
+List workloads with `python3 tensorctl benchmark`. On the reference laptop only, opt in with `python3 tensorctl benchmark tensor-probe --run --out results/probe-01`. See [requirements and safety limits](docs/BENCHMARKS.md). The tensor-probe wrapper passed 768/768 numerical checks on the reference device on 2026-11-29; other wrappers are pending validation. See [validation record](research/validation/2026-11-29-tensor-probe.md).
 
 ## Measured results
 

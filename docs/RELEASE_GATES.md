@@ -6,8 +6,8 @@
 | CPU-only report comparator | Published |
 | Original archive integrity and syntax | Verified during intake |
 | Original sources committed to GitHub | Published: 68547a7 |
-| Initial benchmark wrappers | Implemented; CPU tests pending |
-| Hardware validation | Pending |
+| Initial benchmark wrappers | Implemented; CPU-only CI passed |
+| Hardware validation | Partial: tensor-probe PASS, four cases pending |
 | Firmware installation, recovery, rollback | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 
