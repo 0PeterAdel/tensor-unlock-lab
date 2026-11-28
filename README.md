@@ -48,7 +48,7 @@ Supports multiple summaries per arm, training metadata validation, Ollama prompt
 
 ## Development: original benchmark source intake
 
-The [source staging guide](docs/IMPORT.md) documents a local-only, allowlisted import workflow with SHA-256 provenance. The original benchmark code is still awaiting review and integration. CPU-only tests cover the diagnostic parser and staging helper; these tests do not exercise CUDA or validate GPU safety.
+The [source staging guide](docs/IMPORT.md) documents a local-only, allowlisted import workflow with SHA-256 provenance. The original source archive has passed integrity and initial syntax review; its byte-identical repository import is still pending. See [historical intake](research/README.md) and [release gates](docs/RELEASE_GATES.md). CPU-only tests cover the diagnostic parser and staging helper; these tests do not exercise CUDA or validate GPU safety.
 
 ## Measured results
 
@@ -115,7 +115,8 @@ See [methodology](docs/METHODOLOGY.md). Results are author-reported from local l
 
 - [x] Document local experimental results and publish read-only diagnostics.
 - [x] Add a local-only source staging helper and CPU-only test suite.
-- [ ] Receive, review and import original benchmark source and redacted evidence.
+- [x] Verify original archive integrity and initial syntax.
+- [ ] Commit the original benchmark source and redacted evidence.
 - [ ] Build a portable benchmark CLI, explicit compatibility gate and tested recovery workflow.
 - [x] Add offline training and Ollama summary comparison.
 - [ ] Add portable CPU/GPU telemetry and numerical test suites.

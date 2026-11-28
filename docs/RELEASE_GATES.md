@@ -1,0 +1,20 @@
+# Release gates
+
+| Gate | Status |
+|---|---|
+| Research preview and diagnostics | Published |
+| CPU-only report comparator | Published |
+| Original archive integrity and syntax | Verified during intake |
+| Original sources committed to GitHub | Pending local import |
+| Portable benchmark wrappers and hardware tests | Pending |
+| Firmware installation, recovery, rollback | Not implemented |
+| Release v0.1.0 | Not authorized by validation yet |
+
+The historical archive can be imported without root access:
+```bash
+python3 tools/import_lab.py --archive "$HOME/tensor-unlock-lab-source-review-20261128-232656.zip"
+```
+
+Review `research/original/` and stage only the imported files. Do not commit unrelated private files. Keep experimental runners separate from production commands; require explicit GPU workload consent, compatibility checks, fail-closed monitoring, bounded runtime, and no automatic changes to system power, boot or security settings.
+
+The preview must remain clearly labeled until original code and portable execution paths are validated. A successful CPU-only workflow does not certify hardware behavior.
