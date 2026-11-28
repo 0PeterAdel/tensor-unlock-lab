@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "status": "UNREVIEWED_LOCAL_SOURCE",
+  "files": [
+    {
+      "path": "benchmarks/analyze_native_telemetry.py",
+      "bytes": 2040,
+      "sha256": "51297edb5b5f01b491d248d6be1e9e702016e1eca73802acc6c4116cda9380ef"
+    },
+    {
+      "path": "benchmarks/extended_precision_v2.py",
+      "bytes": 6335,
+      "sha256": "6bcfc828eaa706e0422f66b02c980d36b1e70c44bbbd76c46341354dec1f00b3"
+    },
+    {
+      "path": "benchmarks/gpu_benchmark.py",
+      "bytes": 2248,
+      "sha256": "b9d3b2cef1e4ad20ebe5c440b0d12228110c61a6933e23a3a3555c189a411335"
+    },
+    {
+      "path": "benchmarks/memory_bandwidth.py",
+      "bytes": 1626,
+      "sha256": "80870082fbc3d46211727f1ad0aa044a4e1cb3b3132e2b4ed753d7bf0d580878"
+    },
+    {
+      "path": "benchmarks/native/fp8_accuracy.cu",
+      "bytes": 6206,
+      "sha256": "73130b77e533ba8d231f0442cdf7717865b88dbc93323c098c45c3ec22fa686f"
+    },
+    {
+      "path": "benchmarks/native/fp8_accuracy_promoted.cu",
+      "bytes": 7372,
+      "sha256": "f9d19b41070f83857cc5d249b2c0363ea647fc1c629bc9688252ffe68a976861"
+    },
+    {
+      "path": "benchmarks/native/fp8_sparse.cu",
+      "bytes": 16128,
+      "sha256": "18b70865f6c6ef5e10b894853fce6699843a6e0d2e4401127da01fb817b6f367"
+    },
+    {
+      "path": "benchmarks/native/fp8_sparse_promoted.cu",
+      "bytes": 17040,
+      "sha256": "3cefefc19273d4adb31605bb4584e778c2b0b626ba310a25ca1171dfd2630f42"
+    },
+    {
+      "path": "benchmarks/native/int_sparse.cu",
+      "bytes": 10427,
+      "sha256": "3c442ef9dba9f5e86bbc6b91893dfedabc9329677f48fdbee355d63e9ba3b462"
+    },
+    {
+      "path": "benchmarks/native/sparse_accuracy.cu",
+      "bytes": 4639,
+      "sha256": "f25d795f7ac3db1e95b76339aa4c45285f4cab14cbcd31976bab93ba22819802"
+    },
+    {
+      "path": "benchmarks/native/tensor_probe.cu",
+      "bytes": 3986,
+      "sha256": "7ca01b671322e1451cd9b94455762f260082981f39658f5dde22cdef1d32683d"
+    },
+    {
+      "path": "benchmarks/native/tensor_throughput.cu",
+      "bytes": 6896,
+      "sha256": "47824caadf08f06f5c6a2f8c568000579765c85149062fca53af887ce550ce31"
+    },
+    {
+      "path": "benchmarks/native/tf32_sparse.cu",
+      "bytes": 16726,
+      "sha256": "4aaee8ea576b4a36ee0e36aadda25a23b21c4e521ccc8d63e298428efecd329d"
+    },
+    {
+      "path": "benchmarks/ollama_inference.py",
+      "bytes": 7128,
+      "sha256": "fc57294ff10ed4a7c0be46e6de20eb7794622ff67cb0b65710c0faa3206566e4"
+    },
+    {
+      "path": "benchmarks/real_ai_b4s512.py",
+      "bytes": 9342,
+      "sha256": "3803e736f836cb6401d703f0f5af898ca75564a2ae46b59be762849a7395924f"
+    },
+    {
+      "path": "benchmarks/real_ai_batch4.py",
+      "bytes": 9342,
+      "sha256": "c96d0e38c24ab6d80dc235c1437ebbf840eb67235a5b2f433c30eb5040cc9b26"
+    },
+    {
+      "path": "benchmarks/real_ai_training.py",
+      "bytes": 9213,
+      "sha256": "d755b6642788cb904f127574561522cb6a6826b2e151b1a70d4ed9eaccbf1088"
+    },
+    {
+      "path": "benchmarks/run_ai_b4s512_monitored.py",
+      "bytes": 4195,
+      "sha256": "118eefd2385c66c380703762ca5703d4f06ba8ceb7d26b0b12cf3946973a3c57"
+    },
+    {
+      "path": "benchmarks/run_ai_batch4_monitored.py",
+      "bytes": 4176,
+      "sha256": "4ed027c5e5ad44e92f09d9a1888ed9af5ac7a052f447adfc36261d57b2985582"
+    },
+    {
+      "path": "benchmarks/run_ai_monitored.py",
+      "bytes": 4171,
+      "sha256": "ba22c3008df6a6ce4a0d245c6a6c7fb83b109ea806852ad089d3e110ee9ead5d"
+    },
+    {
+      "path": "benchmarks/run_fp8_sparse.sh",
+      "bytes": 2492,
+      "sha256": "3578d4c6559df82f76be472906e61b4407536c6cbba4ccf42f37afcd631becff"
+    },
+    {
+      "path": "benchmarks/run_int_sparse_matched.sh",
+      "bytes": 2392,
+      "sha256": "0992fb32875524f30e41cb6cf637320d5c2f2ae3bfacd3a848cbcde7a35525ab"
+    },
+    {
+      "path": "benchmarks/run_tf32_sparse.sh",
+      "bytes": 2341,
+      "sha256": "8707074f8eb5d199c487fc9fe8f7e8073d54a2be73dd985152d6735271f8fa46"
+    },
+    {
+      "path": "benchmarks/sparsity_2to4.py",
+      "bytes": 5071,
+      "sha256": "7816d11e85414832d84b4a2b91f82d205ec64c992c0b25d8a2c6f992371f1e25"
+    }
+  ],
+  "missing": [],
+  "rejected": [],
+  "notice": "Hashes identify staged bytes, not license, correctness or safety. Review all content before sharing."
+}
