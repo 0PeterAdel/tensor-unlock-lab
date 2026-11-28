@@ -14,7 +14,7 @@
 </div>
 
 > [!WARNING]
-> Research preview: currently a read-only diagnostic CLI, offline report comparison and research-results summary. The original local benchmark suite and automated installation/rollback have not yet been integrated or validated as a distributable release. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
+> Research preview: currently diagnostics, offline reports and opt-in experimental benchmark wrappers. The original sources are archived in the repository. The new wrappers are pending GPU validation; automated installation/rollback is not implemented. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
 
 ## Why this project?
 
@@ -48,7 +48,11 @@ Supports multiple summaries per arm, training metadata validation, Ollama prompt
 
 ## Development: original benchmark source intake
 
-The [source staging guide](docs/IMPORT.md) documents a local-only, allowlisted import workflow with SHA-256 provenance. The original source archive has passed integrity and initial syntax review; its byte-identical repository import is still pending. See [historical intake](research/README.md) and [release gates](docs/RELEASE_GATES.md). CPU-only tests cover the diagnostic parser and staging helper; these tests do not exercise CUDA or validate GPU safety.
+The [source staging guide](docs/IMPORT.md) documents a local-only, allowlisted import workflow with SHA-256 provenance. The original source archive has passed integrity and initial syntax review; its byte-identical repository import is complete. See [historical intake](research/README.md) and [release gates](docs/RELEASE_GATES.md). CPU-only tests cover the diagnostic parser and staging helper; these tests do not exercise CUDA or validate GPU safety.
+
+## Experimental benchmarks
+
+List workloads with `python3 tensorctl benchmark`. On the reference laptop only, opt in with `python3 tensorctl benchmark tensor-probe --run --out results/probe-01`. See [requirements and safety limits](docs/BENCHMARKS.md). These new wrappers are not yet GPU-validated.
 
 ## Measured results
 
@@ -116,8 +120,10 @@ See [methodology](docs/METHODOLOGY.md). Results are author-reported from local l
 - [x] Document local experimental results and publish read-only diagnostics.
 - [x] Add a local-only source staging helper and CPU-only test suite.
 - [x] Verify original archive integrity and initial syntax.
-- [ ] Commit the original benchmark source and redacted evidence.
-- [ ] Build a portable benchmark CLI, explicit compatibility gate and tested recovery workflow.
+- [x] Commit the 24 original benchmark sources and manifest.
+- [ ] Import redacted measurement evidence.
+- [x] Add initial reference-profile benchmark CLI and sampled thermal gates.
+- [ ] Validate wrappers on hardware; implement tested recovery workflow.
 - [x] Add offline training and Ollama summary comparison.
 - [ ] Add portable CPU/GPU telemetry and numerical test suites.
 - [ ] Collect independent results, including negative outcomes and unsupported GPUs.

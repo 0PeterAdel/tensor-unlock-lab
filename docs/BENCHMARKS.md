@@ -1,0 +1,16 @@
+# Experimental benchmark execution
+
+The reference execution profile is deliberately restricted to the Acer PHN16-72, RTX 4060 Laptop (10de:28e0, SM 8.9), one NVIDIA GPU, Linux, balanced profile, 80 W cap, inactive Dynamic Boost, AC connected and battery >=60%. Even another unit of this model is not independently validated. Other GPUs can use the read-only doctor command.
+
+```bash
+python3 tensorctl benchmark
+python3 tensorctl benchmark tensor-probe --run --out results/probe-01
+python3 tensorctl benchmark gemm --run --out results/gemm-01
+python3 tensorctl benchmark memory --run --out results/memory-01
+python3 tensorctl benchmark fp8-accuracy --run --out results/fp8-01
+python3 tensorctl benchmark int-accuracy --run --out results/int-01
+```
+
+Use a new output directory each time. Python workloads need an existing CUDA-enabled PyTorch environment; native workloads require nvcc with SM 8.9 support. No dependency installation, power adjustment or boot modification occurs. Original file hashes are verified before execution. The CLI checks GPU and CPU temperatures, power supply and cap during execution, with a 90-second deadline per child and a process-group stop on failure. Initial CPU/GPU must be below 75/65 C and sampled abort limits are 90/85 C. Sensor polling and termination are best effort, not hardware protection. Stop immediately if the keyboard sticks, cooling fails or the system becomes unstable. Do not run concurrent GPU workloads. 
+
+Logs, telemetry and summary.json remain local. Native verification uses the original program's numerical verdict; GEMM finite outputs are not a full accuracy test. The new wrappers have not yet been GPU-tested. The historical scripts remain separate, particularly those that change system services. This tool does not unlock hardware or install firmware.
