@@ -14,7 +14,8 @@ PROMPT_FIELDS = ("trial", "prompt_sha256", "prompt_tokens", "cached_tokens",
                  "generated_tokens", "done_reason")
 
 def load(path):
-    raw = Path(path).read_bytes()
+    with Path(path).open('rb') as handle:
+        raw = handle.read(2 * 1024 * 1024 + 1)
     if len(raw) > 2 * 1024 * 1024:
         raise ValueError("Summary exceeds 2 MiB")
     data = json.loads(raw)

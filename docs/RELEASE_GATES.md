@@ -28,10 +28,11 @@
 | Training microbatch tuner | CPU CI PASS at e31ef17; hardware validation pending; no settings applied |
 | Community inventory and tiny CUDA smoke | CPU CI PASS at 4b94ab1; external hardware validation pending; reference gates unchanged |
 | Adaptive hardware routing at install/upgrade | CPU CI PASS at 884907e; no automatic GPU execution |
-| Portable GEMM pilot and offline recommendation export | CPU CI PASS at f026d82; hardware validation pending; no unlock activation |
-| Unified adaptive workflow | Implemented; CPU and hardware validation pending; explicit execution required |
+| Portable GEMM pilot and offline recommendation export | CPU CI PASS at f026d82; reference-device run PASS at 95b5655; no unlock activation |
+| Unified adaptive workflow | 157/157 CPU tests and reference-device auto run PASS at 95b5655; see [evidence](../research/validation/2026-11-29-adaptive-auto.md); independent replication pending |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
-| Release v0.1.0 | Not authorized by validation yet |
+| Community source alpha v0.1.0-alpha.1 | Candidate; release requires CPU CI and source archive install/upgrade/removal smoke tests; no unlock activation |
+| Stable v0.1.0 / universal unlock | Not authorized by validation yet |
 
 The historical archive can be imported without root access:
 ```bash

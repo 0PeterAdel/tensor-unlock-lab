@@ -12,13 +12,14 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from lab_version import VERSION
 
 SOURCE = Path(__file__).resolve().parent
 MANIFEST_SHA = "de3d3afebf17fc2256e53a3562f4ded1ae40edbf6243d35b9671530c042f39cd"
 CORE_V1 = ("tensorctl","lab_report.py","lab_benchmark.py","lab_setup.py","lab_backup.py",
         "lab_recovery.py","lab_boot_archive.py","lab_packages.py","lab_package_bundle.py",
         "lab_rehearsal.py","LICENSE","NOTICE")
-CORE = CORE_V1 + ("lab_optimize.py","lab_autotune.py","lab_training_tune.py","lab_community.py","lab_hardware.py","lab_portable.py","lab_auto.py")
+CORE = CORE_V1 + ("lab_optimize.py","lab_autotune.py","lab_training_tune.py","lab_community.py","lab_hardware.py","lab_portable.py","lab_auto.py","lab_version.py")
 RESEARCH = "research/original/"
 MARKER = "install-manifest.json"
 
@@ -181,6 +182,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command",choices=("install","upgrade","uninstall"),nargs="?",default="install")
     parser.add_argument("--no-discovery",action="store_true",help="skip read-only hardware routing after install/upgrade")
+    parser.add_argument("--version",action="version",version=VERSION)
     args=parser.parse_args()
     if platform.system()!="Linux" or os.geteuid()==0 or sys.version_info<(3,11):
         parser.exit(1,"Linux, Python 3.11+ and a normal user required. Do not use sudo.\n")
@@ -201,6 +203,7 @@ def main():
             except (OSError,ValueError,subprocess.SubprocessError) as exc:
                 result["hardware_plan"]={"status":"UNAVAILABLE","recommended_route":"offline-only",
                                          "execution_allowed":False,"reason":type(exc).__name__}
+        result["version"]=VERSION
         print(json.dumps(result,indent=2))
     except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as exc:
         parser.exit(1,f"CLI setup stopped: {exc}\n")

@@ -9,3 +9,7 @@ Use `python3 install.py uninstall` from a checkout to remove the user-local inst
 The installer is a first user-local distribution path, not a kernel/firmware installer, recovery image or verified system rollback.
 
 Install and upgrade automatically print a fresh read-only hardware plan using installed discovery code, without importing PyTorch or launching CUDA compute. Discovery failure does not undo successful installation; offline tools remain usable. Use `--no-discovery` to skip it or `tensorctl hardware-plan` to refresh. The report is printed, not cached as authorization. See [hardware routing](HARDWARE_ROUTING.md).
+
+## Versioned source distributions
+
+Download the source archive from the GitHub release page, extract it to a new directory and review it. Run `python3 install.py` (or `python3 install.py upgrade` for an existing installation). Check `tensorctl --version`. The launcher uses `python3` from PATH; for GPU workloads use an existing CUDA-enabled PyTorch environment and run its Python interpreter with `tensorctl` from the extracted source, for example `python tensorctl auto`. No GPU dependencies are bundled or installed automatically.

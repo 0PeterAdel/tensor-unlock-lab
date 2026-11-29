@@ -7,6 +7,7 @@ import json
 import platform
 import subprocess
 from lab_report import compare, markdown, compare_precision
+from lab_version import VERSION
 from lab_setup import plan
 from lab_backup import create_snapshot, verify_snapshot
 from lab_recovery import boot_inventory, rollback_plan
@@ -50,6 +51,7 @@ def doctor():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--version', action='version', version='tensorctl '+VERSION)
     parser.add_argument('command', choices=['doctor', 'report', 'benchmark', 'preflight', 'setup-plan', 'backup-config', 'verify-backup', 'boot-inventory', 'rollback-plan', 'verify-boot-backup', 'package-inventory', 'bundle-packages', 'verify-package-bundle', 'rehearse-rollback', 'rehearse-boot', 'optimize-plan', 'tune', 'precision-audit', 'precision-compare', 'training-tune', 'community-probe', 'community-smoke', 'hardware-plan', 'portable-benchmark', 'export-profile', 'auto'])
     parser.add_argument('--json', action='store_true', help='emit JSON')
     parser.add_argument('--stock', nargs='+', type=Path)

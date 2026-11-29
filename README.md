@@ -12,6 +12,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Linux](https://img.shields.io/badge/Linux-NVIDIA%20RTX-76b900)
 ![Status](https://img.shields.io/badge/status-research%20preview-orange)
+[![Release](https://img.shields.io/github/v/release/0PeterAdel/tensor-unlock-lab?include_prereleases)](https://github.com/0PeterAdel/tensor-unlock-lab/releases)
 
 **+86.55% native FP8 dense · 205.23 effective FP8 sparse TFLOPS · +16.30% BF16 training**
 
@@ -62,11 +63,13 @@ No root access, firmware writes, driver changes, package installation or data up
 
 ### Install the CLI locally
 
+For reproducible community testing, use the tagged source distribution rather than a moving branch. See [releases](https://github.com/0PeterAdel/tensor-unlock-lab/releases) and [changelog](CHANGELOG.md).
+
 From a reviewed checkout, run:
 
 ```bash
 python3 install.py
-~/.local/bin/tensorctl --help
+~/.local/bin/tensorctl --version
 ```
 
 No sudo, pip or network required. Installation automatically prints a read-only adaptive hardware plan (architecture, observed resources, candidate precision and next route). Refresh with `tensorctl hardware-plan`; skip discovery with `python3 install.py --no-discovery`. This installs the tool only, not the GPU unlock. See [installation and removal](docs/INSTALL.md).
