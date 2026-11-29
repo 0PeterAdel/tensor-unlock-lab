@@ -31,3 +31,7 @@ Run `python3 tensorctl backup-config --out "$HOME/tensorctl-config-snapshot"` wi
 ### Restricted boot mounts
 
 A root-only mounted `/boot` (observed VFAT on the reference system) must remain protected. Inaccessible paths are review-required, not evidence of absence. Do not chmod or remount the ESP for this tool. Keep `tensorctl` unprivileged; if a privileged backup is needed, use independently reviewed operating-system tools to read the mounted filesystem into a private local archive. Compare the archive with the mounted files while updates are stopped, and retain a separate integrity hash. A file-level archive does not include partition tables, NVRAM boot entries or package state, and does not prove recovery bootability. Do not restore or publish it without review.
+
+### Offline boot archive verification
+
+For a private directory containing an uncompressed `boot-current.tar` and its GNU `sha256sum` file `SHA256SUMS`, run `python3 tensorctl verify-boot-backup --out PATH_TO_BOOT_BACKUP`. The verifier checks the archive hash, bounded member metadata, unsafe paths, duplicates, unsupported file types and EFI file presence. It does not extract files, verify EFI signatures or prove completeness of the original capture. The local checksum is not a signature. Current boot contents are not a stock recovery image. Keep archives private and retain independent copies.

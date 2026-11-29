@@ -12,7 +12,9 @@
 | Setup planning | Reference-device author transcript PASS (32f3d62); CPU CI passed; execution prohibited |
 | Current configuration snapshot and integrity verification | Reference-device author transcript PASS (c66a561); 4/4 selected files, 43/43 local tests; not full recovery |
 | Boot artifact inventory and configuration rollback planning | Author transcript at 2cbd702: 50/50 tests, 4/4 unchanged; boot scan blocked by permissions; no restore execution |
-| Firmware installation, full boot backup, recovery execution | Not implemented |
+| Current boot file archive | Author transcript at 9173e9a: GNU tar comparison and SHA-256 PASS; 29 entries; not full system recovery |
+| Offline boot archive verifier | Implemented; pending validation |
+| Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 
 The historical archive can be imported without root access:
