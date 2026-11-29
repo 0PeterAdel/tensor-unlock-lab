@@ -89,6 +89,10 @@ Supports multiple summaries per arm, training metadata validation, Ollama prompt
 
 The [source staging guide](docs/IMPORT.md) documents a local-only, allowlisted import workflow with SHA-256 provenance. The original source archive has passed integrity and initial syntax review; its byte-identical repository import is complete. See [historical intake](research/README.md) and [release gates](docs/RELEASE_GATES.md). CPU-only tests cover the diagnostic parser and staging helper; these tests do not exercise CUDA or validate GPU safety.
 
+## Workload optimization profiles
+
+Use `tensorctl optimize-plan --workload bf16-training` (or `qwen-small`, `qwen-4b`) for historical settings and current-condition checks. No workload or system setting changes. See [optimization scope](docs/OPTIMIZATION.md).
+
 ## Experimental benchmarks
 
 Check readiness without launching a GPU workload: `python3 tensorctl preflight`. An optional `--cooldown 120` waits for stable temperatures and low CPU load. The runner never changes system settings or bypasses thermal gates.

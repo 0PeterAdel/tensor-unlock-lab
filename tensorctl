@@ -14,6 +14,7 @@ from lab_boot_archive import verify_boot_archive, rehearse_boot_archive
 from lab_packages import package_inventory
 from lab_package_bundle import bundle_current, verify_bundle
 from lab_rehearsal import rehearse
+from lab_optimize import PROFILES, optimization_plan, available_ram
 from lab_benchmark import CASES, run, cooldown, throttle_counts
 from pathlib import Path
 
@@ -43,7 +44,7 @@ def doctor():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['doctor', 'report', 'benchmark', 'preflight', 'setup-plan', 'backup-config', 'verify-backup', 'boot-inventory', 'rollback-plan', 'verify-boot-backup', 'package-inventory', 'bundle-packages', 'verify-package-bundle', 'rehearse-rollback', 'rehearse-boot'])
+    parser.add_argument('command', choices=['doctor', 'report', 'benchmark', 'preflight', 'setup-plan', 'backup-config', 'verify-backup', 'boot-inventory', 'rollback-plan', 'verify-boot-backup', 'package-inventory', 'bundle-packages', 'verify-package-bundle', 'rehearse-rollback', 'rehearse-boot', 'optimize-plan'])
     parser.add_argument('--json', action='store_true', help='emit JSON')
     parser.add_argument('--stock', nargs='+', type=Path)
     parser.add_argument('--unlocked', nargs='+', type=Path)
@@ -52,7 +53,26 @@ def main():
     parser.add_argument('--out', type=Path)
     parser.add_argument('--cooldown', type=int, default=0, choices=range(0,121), metavar='SECONDS')
     parser.add_argument('--package-dir', type=Path, action='append', default=[], help='additional local package directory (nonrecursive)')
+    parser.add_argument('--workload', choices=sorted(PROFILES))
     args = parser.parse_args()
+    if args.workload and args.command != 'optimize-plan':
+        parser.error('--workload is only for optimize-plan')
+    if args.command == 'optimize-plan':
+        if not args.workload or args.run or args.case or args.out is not None:
+            parser.error('optimize-plan requires --workload and does not execute changes')
+        try:
+            inventory=doctor()
+            setup=plan(inventory)
+            error=None
+            try:
+                cooldown(0)
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                error=str(exc) or type(exc).__name__
+            result=optimization_plan(inventory,setup,args.workload,available_ram(),read('/sys/devices/system/cpu/intel_pstate/no_turbo'),error)
+            print(json.dumps(result,indent=2))
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            parser.exit(1,f'Optimization planning stopped: {exc}\n')
+        return 0
     if args.package_dir and args.command != 'bundle-packages':
         parser.error('--package-dir is only for bundle-packages')
     if args.command == 'rehearse-rollback':

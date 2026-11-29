@@ -19,7 +19,8 @@
 | Isolated configuration rollback rehearsal | Author transcript at 01cdc74: 74/74 tests, three applicable scenarios restored 4/4 files; new files N/A; no live restore |
 | Isolated boot archive file rehearsal | Author transcript at e85123b: 77/77 tests, 18/18 restored hashes, 1,221,201,003 payload bytes, fixture cleaned; no EFI execution |
 | User-local CLI installation/removal | Author transcript at f95c99a: 81/81 tests, installed CLI help/doctor/setup-plan passed; no GPU activation |
-| User-local CLI upgrade | Implemented; pending validation; previous tree retained |
+| User-local CLI upgrade | Author transcript at 4af5e20: 84/84 tests, upgrade succeeded, previous tree retained |
+| Historical workload optimization profiles | Implemented; pending validation; no automatic tuning or real AI execution |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 

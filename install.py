@@ -15,9 +15,10 @@ from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parent
 MANIFEST_SHA = "de3d3afebf17fc2256e53a3562f4ded1ae40edbf6243d35b9671530c042f39cd"
-CORE = ("tensorctl","lab_report.py","lab_benchmark.py","lab_setup.py","lab_backup.py",
+CORE_V1 = ("tensorctl","lab_report.py","lab_benchmark.py","lab_setup.py","lab_backup.py",
         "lab_recovery.py","lab_boot_archive.py","lab_packages.py","lab_package_bundle.py",
         "lab_rehearsal.py","LICENSE","NOTICE")
+CORE = CORE_V1 + ("lab_optimize.py",)
 RESEARCH = "research/original/"
 MARKER = "install-manifest.json"
 
@@ -117,7 +118,7 @@ def verify_install(target):
     if doc.get("schema")!=1 or not isinstance(doc.get("files"),dict):
         raise ValueError("Unrecognized installation")
     files=doc["files"]
-    if not set(CORE).union({"launch",RESEARCH+"manifest.json"}).issubset(files):
+    if not set(CORE_V1).union({"launch",RESEARCH+"manifest.json"}).issubset(files):
         raise ValueError("Incomplete installation manifest")
     actual=set()
     for path in target.rglob("*"):

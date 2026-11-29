@@ -1,0 +1,5 @@
+# Historical workload profiles
+
+`tensorctl optimize-plan --workload bf16-training` (or `qwen-small`, `qwen-4b`) reports the historical workload settings and compares current reference-device identity, VRAM, available RAM, power limit, Turbo state where relevant, and the existing sampled preflight against those historical conditions. It does not apply settings or launch a workload. A PROFILE_CANDIDATE is not execution authorization. BLOCKED means at least one observed condition differs or a preflight check failed. Do not force system settings to match.
+
+Training uses the original SmolLM2-135M batch-4 sequence-512 synthetic-input protocol and BF16 autocast with FP32 weights; the original script is archived under research/original/benchmarks/real_ai_b4s512.py. The original Ollama protocol is ollama_inference.py. Gains are author-reported historical observations, not promises or independently replicated results. The Qwen figures represent decoding, not prefill. Real AI guarded execution, candidate sweeps, matched comparisons and automatic selection are not yet implemented. The existing GPU benchmark gates remain unchanged.
