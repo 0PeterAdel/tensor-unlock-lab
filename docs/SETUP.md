@@ -35,3 +35,7 @@ A root-only mounted `/boot` (observed VFAT on the reference system) must remain 
 ### Offline boot archive verification
 
 For a private directory containing an uncompressed `boot-current.tar` and its GNU `sha256sum` file `SHA256SUMS`, run `python3 tensorctl verify-boot-backup --out PATH_TO_BOOT_BACKUP`. The verifier checks the archive hash, bounded member metadata, unsafe paths, duplicates, unsupported file types and EFI file presence. It does not extract files, verify EFI signatures or prove completeness of the original capture. The local checksum is not a signature. Current boot contents are not a stock recovery image. Keep archives private and retain independent copies.
+
+### Package and DKMS recovery inventory (Arch)
+
+Run `python3 tensorctl package-inventory` as a normal user. This reads installed relevant package versions and DKMS status and looks for exact-version filename candidates under the default `/var/cache/pacman/pkg` directory. Other cache locations and external build outputs are not searched. A candidate is not verified package content or a verified signature; a missing candidate is not proof of unavailability elsewhere. DKMS warnings and records outside current kernel directories are reported, never repaired or removed. Save the JSON privately alongside the existing backup records; it describes the current system, not an atomic snapshot at archive creation time. Package restoration, dependency closure and recovery boot remain unverified.
