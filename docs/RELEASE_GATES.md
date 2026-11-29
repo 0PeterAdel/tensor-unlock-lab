@@ -7,7 +7,7 @@
 | Original archive integrity and syntax | Verified during intake |
 | Original sources committed to GitHub | Published: 68547a7 |
 | Initial benchmark wrappers | Implemented; CPU-only CI passed |
-| Hardware validation | Partial: tensor-probe, fp8-accuracy, int-accuracy and GEMM PASS; memory and BF16 training pending |
+| Hardware validation | Partial: tensor-probe, fp8-accuracy, int-accuracy, GEMM and memory PASS; BF16 training pending |
 | Read-only preflight, bounded cooldown, throttle monitoring | Author transcript at f646148: preflight blocked under load, subsequent isolated integer test PASS; broader validation pending |
 | Setup planning | Reference-device author transcript PASS (32f3d62); CPU CI passed; execution prohibited |
 | Current configuration snapshot and integrity verification | Reference-device author transcript PASS (c66a561); 4/4 selected files, 43/43 local tests; not full recovery |
