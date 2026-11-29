@@ -91,7 +91,7 @@ The [source staging guide](docs/IMPORT.md) documents a local-only, allowlisted i
 
 ## Workload optimization profiles
 
-Use `tensorctl optimize-plan --workload bf16-training` (or `qwen-small`, `qwen-4b`) for historical settings and current-condition checks. No workload or system setting changes. The experimental opt-in `tensorctl tune --run --out NEW_DIRECTORY` compares fixed-input BF16 forward microbatches 1, 2 and 4; the initial tuner run passed and retained microbatch 4 (53,114 wall tok/s, no gain over its own baseline). Candidates 1 and 2 failed the combined numerical criterion. Detailed diagnostics also passed: microbatches 1 and 2 differed from the BF16 batch-4 reference at 105 and 115 of 2,048 top-1 positions. The new opt-in precision-audit command compares FP32 and BF16 against an FP32 batch-4 reference; the reference-device unlocked audit completed, with all FP32 arms passing and all BF16 arms failing the strict agreement criterion. See [precision audit evidence](research/validation/2026-11-29-precision-audit.md). No unlock causation established. See [initial tuner evidence](research/validation/2026-11-29-forward-tuner.md). See [optimization scope](docs/OPTIMIZATION.md).
+Use `tensorctl optimize-plan --workload bf16-training` (or `qwen-small`, `qwen-4b`) for historical settings and current-condition checks. No workload or system setting changes. The experimental opt-in `tensorctl tune --run --out NEW_DIRECTORY` compares fixed-input BF16 forward microbatches 1, 2 and 4; the initial tuner run passed and retained microbatch 4 (53,114 wall tok/s, no gain over its own baseline). Candidates 1 and 2 failed the combined numerical criterion. Detailed diagnostics also passed: microbatches 1 and 2 differed from the BF16 batch-4 reference at 105 and 115 of 2,048 top-1 positions. The new opt-in precision-audit command compares FP32 and BF16 against an FP32 batch-4 reference; the reference-device unlocked audit completed, with all FP32 arms passing and all BF16 arms failing the strict agreement criterion. See [precision audit evidence](research/validation/2026-11-29-precision-audit.md). No unlock causation established. See [initial tuner evidence](research/validation/2026-11-29-forward-tuner.md). The experimental `tensorctl training-tune --run --out NEW_DIRECTORY` compares training microbatches with constant effective batch and full parameter-update agreement checks; validation pending. See [optimization scope](docs/OPTIMIZATION.md).
 
 ## Experimental benchmarks
 
@@ -176,7 +176,8 @@ See [methodology](docs/METHODOLOGY.md). Results are author-reported from local l
 - [x] Commit the 24 original benchmark sources and manifest.
 - [ ] Import redacted measurement evidence.
 - [x] Add initial reference-profile benchmark CLI and sampled thermal gates.
-- [ ] Validate wrappers on hardware; implement tested recovery workflow.
+- [x] Validate six historical wrappers on the reference device.
+- [ ] Complete independently tested recovery and portable activation.
 - [x] Add offline training and Ollama summary comparison.
 - [ ] Add portable CPU/GPU telemetry and numerical test suites.
 - [ ] Collect independent results, including negative outcomes and unsupported GPUs.

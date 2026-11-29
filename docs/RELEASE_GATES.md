@@ -23,8 +23,9 @@
 | Historical workload optimization profiles | Author transcript at 4a527be: 90/90 tests; all profiles correctly blocked by current conditions |
 | Guarded historical BF16 training reproduction | 96/96 local CPU tests and CPU CI PASS at f646148; BF16 GPU run PASS at 60cb598 |
 | Experimental forward microbatch tuner | Initial run PASS at b5f65b8; 102/102 local tests and CI PASS; microbatch 4 retained, 0% gain over baseline; schema 2 PASS at ac30a09; 107/107 local tests and CI PASS; both smaller batches rejected; no settings applied |
-| FP32-reference precision audit | 111/111 local tests and CI PASS at 7b7e966; unlocked audit complete, 3/3 FP32 and 0/3 BF16 strict agreement; stock audit pending; no selection or settings applied |
-| Offline precision audit comparison | Implemented; CPU validation pending; matched stock evidence pending |
+| FP32-reference precision audit | 111/111 local tests and CI PASS at 7b7e966; unlocked audit complete, 3/3 FP32 and 0/3 BF16 strict agreement; fresh stock audit deferred by maintainer; no selection or settings applied |
+| Offline precision audit comparison | 115/115 local CPU tests and CI PASS at 08e9787; fresh matched stock evidence deferred |
+| Training microbatch tuner | Implemented; CPU and hardware validation pending; no settings applied |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 
