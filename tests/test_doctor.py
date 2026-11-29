@@ -29,11 +29,6 @@ class DoctorTests(unittest.TestCase):
         run.return_value = subprocess.CompletedProcess([], 0, stdout="", stderr="")
         with self.assertRaises(ValueError):
             doctor()
-    @patch("subprocess.run")
-    def test_empty_inventory(self, run):
-        run.return_value = subprocess.CompletedProcess([], 0, stdout="", stderr="")
-        with self.assertRaises(ValueError):
-            doctor()
 
     @patch("subprocess.run")
     def test_malformed_multi_gpu_inventory(self, run):
