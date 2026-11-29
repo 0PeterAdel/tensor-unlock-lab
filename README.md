@@ -62,7 +62,7 @@ No root access, firmware writes, driver changes, package installation or data up
 
 ## Setup and recovery planning
 
-Run `python3 tensorctl setup-plan` for a read-only inventory of the reference setup, boot target and selected configuration fingerprints. It does not install anything or authorize installation. See [setup and recovery gates](docs/SETUP.md).
+Run `python3 tensorctl setup-plan` for a read-only inventory of the reference setup, boot target and selected configuration fingerprints. It does not install anything or authorize installation. Use `python3 tensorctl backup-config --out "$HOME/tensorctl-config-snapshot"` to create a private snapshot of the four selected configuration files, and `python3 tensorctl verify-backup --out "$HOME/tensorctl-config-snapshot"` to check its integrity. This is not a stock backup or boot recovery image. See [setup and recovery gates](docs/SETUP.md).
 
 ## Offline Stock vs Unlocked reports
 

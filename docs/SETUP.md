@@ -17,3 +17,7 @@ The locally tested upstream revision is [7eb51bc](https://github.com/Zagitta/gpu
 5. Verify a stock fallback and post-boot state; a successful plan is not a successful install.
 
 Already configured devices must not be reinstalled simply to test planning.
+
+## Current-configuration snapshot
+
+Run `python3 tensorctl backup-config --out "$HOME/tensorctl-config-snapshot"` with a new directory and existing parent. Verify it later with `python3 tensorctl verify-backup --out "$HOME/tensorctl-config-snapshot"`. The four selected setup configuration paths are copied byte-for-byte when present, absent paths are recorded, files are bounded and leaf symlinks refused. The output directory and files use private permissions. SHA-256 verifies contents against the local manifest, not authenticity or bootability. Incomplete output may remain on failure; never treat it as verified. Do not publish snapshot contents: configuration can contain private parameters. No system configuration is modified, no root is required. This captures current settings only, not a stock backup, full ESP/UKI/initramfs/package inventory, or a recovery image. Restore and installation remain disabled.
