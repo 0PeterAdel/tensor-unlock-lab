@@ -103,3 +103,70 @@ class PrecisionAuditTests(unittest.TestCase):
         rows[-1]["accuracy"]["top1_mismatches"]=5
         rows[-1]["accuracy_pass"]=False
         self.assertFalse(validate_audit(rows,10)["comparisons"][-1]["accuracy_pass"])
+
+
+class PrecisionCompareTests(unittest.TestCase):
+    def pair(self, root):
+        import json
+        from lab_autotune import MODEL, REVISION, RTOL, ATOL, audit_grid
+        paths=[]
+        for mode in ("stock","unlocked"):
+            rows=PrecisionAuditTests().grid()
+            for row in rows:
+                row["accuracy"]["logit_values"]=TOKENS*49152
+            data={"status":"PASS","phase":"complete","case":"fp32-reference-audit",
+                  "settings_applied":False,"source_sha256":"a"*64,"candidate_sha256":"b"*64,
+                  "vocab_size":49152,
+                  "initial":{"power_cap_w":80,"pci_id":"0x28E010DE","compute_capability":"8.9","system_model":"Predator PHN16-72"},
+                  "protocol":{"schema":1,"audit":"fp32-reference","model":MODEL,"revision":REVISION,
+                    "mode":mode,"sequence":512,"total_sequences":4,"seed":20261128,"vocab_size":49152,
+                    "rtol":RTOL,"atol":ATOL,"reference":"fp32-batch4","tf32":False,
+                    "torch":"test","cuda":"test","gpu":"test","input_sha256":"c"*64},
+                  "result":{"reference":"fp32-batch4","comparisons":rows,
+                    "settings_applied":False,"selection_performed":False}}
+            p=root/(mode+".json")
+            p.write_text(json.dumps(data))
+            paths.append(p)
+        return paths
+
+    def test_matched(self):
+        import tempfile
+        from pathlib import Path
+        from lab_report import compare_precision
+        with tempfile.TemporaryDirectory() as d:
+            result=compare_precision(*self.pair(Path(d)))
+            self.assertTrue(result["fp32_batch4_reference_hash_equal"])
+            self.assertEqual(len(result["comparisons"]),6)
+
+    def test_mode_swap(self):
+        import tempfile
+        from pathlib import Path
+        from lab_report import compare_precision
+        with tempfile.TemporaryDirectory() as d:
+            a,b=self.pair(Path(d))
+            with self.assertRaises(ValueError):
+                compare_precision(b,a)
+
+    def test_source_mismatch(self):
+        import tempfile,json
+        from pathlib import Path
+        from lab_report import compare_precision
+        with tempfile.TemporaryDirectory() as d:
+            a,b=self.pair(Path(d))
+            data=json.loads(b.read_text())
+            data["source_sha256"]="d"*64
+            b.write_text(json.dumps(data))
+            with self.assertRaises(ValueError):
+                compare_precision(a,b)
+
+    def test_protocol_mismatch(self):
+        import tempfile,json
+        from pathlib import Path
+        from lab_report import compare_precision
+        with tempfile.TemporaryDirectory() as d:
+            a,b=self.pair(Path(d))
+            data=json.loads(b.read_text())
+            data["protocol"]["input_sha256"]="d"*64
+            b.write_text(json.dumps(data))
+            with self.assertRaises(ValueError):
+                compare_precision(a,b)

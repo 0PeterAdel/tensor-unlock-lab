@@ -6,7 +6,7 @@ import csv
 import json
 import platform
 import subprocess
-from lab_report import compare, markdown
+from lab_report import compare, markdown, compare_precision
 from lab_setup import plan
 from lab_backup import create_snapshot, verify_snapshot
 from lab_recovery import boot_inventory, rollback_plan
@@ -45,7 +45,7 @@ def doctor():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['doctor', 'report', 'benchmark', 'preflight', 'setup-plan', 'backup-config', 'verify-backup', 'boot-inventory', 'rollback-plan', 'verify-boot-backup', 'package-inventory', 'bundle-packages', 'verify-package-bundle', 'rehearse-rollback', 'rehearse-boot', 'optimize-plan', 'tune', 'precision-audit'])
+    parser.add_argument('command', choices=['doctor', 'report', 'benchmark', 'preflight', 'setup-plan', 'backup-config', 'verify-backup', 'boot-inventory', 'rollback-plan', 'verify-boot-backup', 'package-inventory', 'bundle-packages', 'verify-package-bundle', 'rehearse-rollback', 'rehearse-boot', 'optimize-plan', 'tune', 'precision-audit', 'precision-compare'])
     parser.add_argument('--json', action='store_true', help='emit JSON')
     parser.add_argument('--stock', nargs='+', type=Path)
     parser.add_argument('--unlocked', nargs='+', type=Path)
@@ -58,6 +58,14 @@ def main():
     args = parser.parse_args()
     if args.workload and args.command != 'optimize-plan':
         parser.error('--workload is only for optimize-plan')
+    if args.command == 'precision-compare':
+        if not args.stock or not args.unlocked or len(args.stock)!=1 or len(args.unlocked)!=1 or args.run or args.case or args.out is not None or args.package_dir:
+            parser.error('precision-compare requires exactly one --stock and one --unlocked summary; offline only')
+        try:
+            print(json.dumps(compare_precision(args.stock[0],args.unlocked[0]),indent=2))
+        except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc:
+            parser.exit(1,f'Precision comparison stopped: {exc}\n')
+        return 0
     if args.command in ('tune','precision-audit'):
         if not args.run or args.out is None or args.case or args.stock or args.unlocked or args.package_dir:
             parser.error('tune and precision-audit require --run and --out NEW_DIRECTORY')

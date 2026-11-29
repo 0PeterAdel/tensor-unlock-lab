@@ -92,3 +92,66 @@ def markdown(report):
                   json.dumps(report["exact_output_matches_vs_first_stock"])]
     lines += ["", "## Limitations", ""] + ["- " + item for item in report["limitations"]]
     return "\n".join(lines)
+
+
+def compare_precision(stock_path, unlocked_path):
+    """Compare reported errors against per-run FP32 references; no GPU access."""
+    from lab_autotune import validate_audit, MODEL, REVISION, RTOL, ATOL
+    def digest_valid(s):
+        return isinstance(s,str) and len(s)==64 and all(c in "0123456789abcdef" for c in s)
+    def arm(path, mode):
+        data,digest=load(path)
+        if (data.get("case")!="fp32-reference-audit" or data.get("phase")!="complete"
+                or data.get("status")!="PASS" or data.get("settings_applied") is not False):
+            raise ValueError("Expected completed precision audit")
+        protocol=data["protocol"]
+        expected={"schema":1,"audit":"fp32-reference","model":MODEL,"revision":REVISION,
+                  "mode":mode,"sequence":512,"total_sequences":4,"seed":20261128,
+                  "vocab_size":49152,"rtol":RTOL,"atol":ATOL,"reference":"fp32-batch4","tf32":False}
+        if any(protocol.get(k)!=v for k,v in expected.items()):
+            raise ValueError("Unexpected precision audit protocol or mode")
+        for k in ("torch","cuda","gpu"):
+            if not isinstance(protocol.get(k),str) or not protocol[k]:
+                raise ValueError("Missing environment metadata")
+        if not all(digest_valid(v) for v in (protocol.get("input_sha256"),
+                data.get("source_sha256"),data.get("candidate_sha256"))):
+            raise ValueError("Missing or invalid evidence digest")
+        result=data["result"]
+        if (result.get("reference")!="fp32-batch4" or result.get("settings_applied") is not False
+                or result.get("selection_performed") is not False or data.get("vocab_size")!=49152):
+            raise ValueError("Invalid audit result metadata")
+        rows=validate_audit(result["comparisons"],49152)["comparisons"]
+        initial=data["initial"]
+        if not 79.9<=positive(initial,"power_cap_w")<=80.1:
+            raise ValueError("Unexpected power limit")
+        if initial.get("pci_id","").lower()!="0x28e010de" or initial.get("compute_capability")!="8.9" or initial.get("system_model")!="Predator PHN16-72":
+            raise ValueError("Unexpected reference device")
+        return data,digest,rows
+    stock,stock_digest,a=arm(stock_path,"stock")
+    unlocked,unlocked_digest,b=arm(unlocked_path,"unlocked")
+    if stock_digest==unlocked_digest:
+        raise ValueError("Duplicate audit")
+    if stock["source_sha256"]!=unlocked["source_sha256"]:
+        raise ValueError("Audit source mismatch")
+    if {k:v for k,v in stock["protocol"].items() if k!="mode"}!={k:v for k,v in unlocked["protocol"].items() if k!="mode"}:
+        raise ValueError("Audit protocol mismatch")
+    rows=[]
+    for x,y in zip(a,b):
+        p,q=x["accuracy"],y["accuracy"]
+        rows.append({"precision":x["precision"],"microbatch":x["microbatch"],
+                     "output_hash_equal":x["output_sha256"]==y["output_sha256"],
+                     "stock_accuracy_pass":x["accuracy_pass"],
+                     "unlocked_accuracy_pass":y["accuracy_pass"],
+                     "stock_top1_mismatches":p["top1_mismatches"],
+                     "unlocked_top1_mismatches":q["top1_mismatches"],
+                     "delta_top1_mismatches":q["top1_mismatches"]-p["top1_mismatches"],
+                     "stock_outside_tolerance":p["outside_tolerance_values"],
+                     "unlocked_outside_tolerance":q["outside_tolerance_values"],
+                     "stock_nonfinite":p["nonfinite_values"],"unlocked_nonfinite":q["nonfinite_values"],
+                     "stock_max_abs_error":p["max_abs_error"],"unlocked_max_abs_error":q["max_abs_error"],
+                     "stock_mean_abs_error":p["mean_abs_error"],"unlocked_mean_abs_error":q["mean_abs_error"]})
+    return {"status":"PASS","kind":"precision-audit-comparison",
+            "stock_summary_sha256":stock_digest,"unlocked_summary_sha256":unlocked_digest,
+            "fp32_batch4_reference_hash_equal":rows[2]["output_hash_equal"],
+            "comparisons":rows,"settings_applied":False,
+            "notice":"Compared reported per-run metrics and output hashes only. Unequal hashes do not quantify cross-mode error; references are per-run FP32 repeats. Matching recorded metadata is not proof of identical driver, kernel, hardware state or causal attribution. No raw logits audited; no quality or speedup claim."}
