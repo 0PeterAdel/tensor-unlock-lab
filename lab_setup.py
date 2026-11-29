@@ -7,7 +7,7 @@ import shutil
 from pathlib import Path
 
 UPSTREAM_REVISION = "7eb51bccae0a0b7e599e084d971170e9a1e82d0c"
-PCI = re.compile(r"^[0-9a-fA-F]{4,8}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\\.[0-7]$")
+PCI = re.compile(r"^(?:[0-9a-fA-F]{4}|[0-9a-fA-F]{8}):[0-9a-fA-F]{2}:[01][0-9a-fA-F][.][0-7]$")
 CONFIGS = ("/etc/default/limine", "/etc/mkinitcpio.conf",
            "/etc/mkinitcpio.conf.d/zz-gpu-unlock.conf", "/etc/kernel/cmdline")
 
@@ -104,7 +104,11 @@ def plan(inventory, root=Path("/")):
         blockers.append("Boot targets do not match sole GPU.")
     if any(c["state"] not in ("readable","absent") for c in configs):
         blockers.append("Configuration fingerprint incomplete.")
-    matching_target = module_target is not None and address is not None and module_target.lower()==address
+    try:
+        normalized_module_target = normalize_pci(module_target)
+    except ValueError:
+        normalized_module_target = None
+    matching_target = address is not None and normalized_module_target == address
     if module_loaded and matching_target and boot["targets"] == [address]:
         state = "TARGET_CONFIGURED"
     elif not module_loaded and boot["state"] == "absent":

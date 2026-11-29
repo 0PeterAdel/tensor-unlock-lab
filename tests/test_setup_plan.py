@@ -7,7 +7,9 @@ from lab_setup import normalize_pci, parse_targets, fingerprint, secure_boot, pl
 class SetupPlanTests(unittest.TestCase):
     def test_address(self):
         self.assertEqual(normalize_pci("00000000:01:00.0"), "0000:01:00.0")
-        for bad in ("all", "0000:01:00.8", "10000:01:00.0", None):
+        self.assertEqual(normalize_pci("0000:AB:1F.7"), "0000:ab:1f.7")
+        self.assertEqual(normalize_pci("00000001:01:00.0"), "0001:01:00.0")
+        for bad in ("all", "0000:01:00.8", "10000:01:00.0", "00010000:01:00.0", "0000:01:20.0", "0000:01:00x0", "0000:01:00\\.0", None):
             with self.assertRaises(ValueError):
                 normalize_pci(bad)
 
@@ -20,6 +22,7 @@ class SetupPlanTests(unittest.TestCase):
         self.assertEqual(parse_targets("gpu_unlock.targets=all")["state"],"all")
         self.assertEqual(parse_targets("gpu_unlock.targets=all,0000:01:00.0")["state"],"invalid")
         self.assertEqual(parse_targets("gpu_unlock.targets=all gpu_unlock.targets=all")["state"],"ambiguous")
+        self.assertEqual(parse_targets("gpu_unlock.targets=0000:01:00.0,00000000:01:00.0")["state"],"ambiguous")
 
     def test_fingerprint(self):
         with tempfile.TemporaryDirectory() as d:
@@ -57,4 +60,6 @@ class SetupPlanTests(unittest.TestCase):
             self.assertEqual(result["configuration_state"],"TARGET_CONFIGURED")
             self.assertFalse(result["execution_allowed"])
             self.assertEqual(result["status"],"PLAN_ONLY")
+            write("sys/module/gpu_unlock/parameters/targets","00000000:01:00.0")
+            self.assertTrue(plan(inventory,root)["module_target_matches_gpu"])
             self.assertFalse(plan({"gpus":[]},root)["reference_profile_match"])
