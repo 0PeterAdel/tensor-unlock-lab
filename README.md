@@ -91,7 +91,7 @@ The [source staging guide](docs/IMPORT.md) documents a local-only, allowlisted i
 
 ## Workload optimization profiles
 
-Use `tensorctl optimize-plan --workload bf16-training` (or `qwen-small`, `qwen-4b`) for historical settings and current-condition checks. No workload or system setting changes. The experimental opt-in `tensorctl tune --run --out NEW_DIRECTORY` compares fixed-input BF16 forward microbatches 1, 2 and 4; hardware validation of this new tuner is pending. See [optimization scope](docs/OPTIMIZATION.md).
+Use `tensorctl optimize-plan --workload bf16-training` (or `qwen-small`, `qwen-4b`) for historical settings and current-condition checks. No workload or system setting changes. The experimental opt-in `tensorctl tune --run --out NEW_DIRECTORY` compares fixed-input BF16 forward microbatches 1, 2 and 4; the initial tuner run passed and retained microbatch 4 (53,114 wall tok/s, no gain over its own baseline). Candidates 1 and 2 failed the combined numerical criterion. The follow-up detailed diagnostic implementation awaits hardware validation. See [initial tuner evidence](research/validation/2026-11-29-forward-tuner.md). See [optimization scope](docs/OPTIMIZATION.md).
 
 ## Experimental benchmarks
 

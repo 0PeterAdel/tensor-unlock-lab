@@ -22,7 +22,7 @@
 | User-local CLI upgrade | Author transcript at 4af5e20: 84/84 tests, upgrade succeeded, previous tree retained |
 | Historical workload optimization profiles | Author transcript at 4a527be: 90/90 tests; all profiles correctly blocked by current conditions |
 | Guarded historical BF16 training reproduction | 96/96 local CPU tests and CPU CI PASS at f646148; BF16 GPU run PASS at 60cb598 |
-| Experimental forward microbatch tuner | Implemented; CPU and hardware validation pending; no settings applied |
+| Experimental forward microbatch tuner | Initial run PASS at b5f65b8; 102/102 local tests and CI PASS; microbatch 4 retained, 0% gain over baseline; schema 2 diagnostics pending validation; no settings applied |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 

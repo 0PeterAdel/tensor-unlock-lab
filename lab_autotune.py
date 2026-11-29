@@ -19,6 +19,54 @@ RTOL=0.01
 ATOL=0.125
 MIN_GAIN=0.03
 
+def validate_accuracy(row, vocab_size):
+    """Validate diagnostic counters before trusting the reported verdict."""
+    d=row["accuracy"]
+    if type(vocab_size) is not int or not 1<=vocab_size<=1000000:
+        raise ValueError("Invalid vocabulary size")
+    total=TOKENS*vocab_size
+    for key,limit in (("logit_values",total),("positions",TOKENS),
+                      ("nonfinite_values",total),("outside_tolerance_values",total),
+                      ("top1_mismatches",TOKENS)):
+        if type(d[key]) is not int or not 0<=d[key]<=limit:
+            raise ValueError("Invalid accuracy counter")
+    if d["logit_values"]!=total or d["positions"]!=TOKENS:
+        raise ValueError("Incomplete accuracy coverage")
+    for key in ("max_abs_error","mean_abs_error"):
+        v=d[key]
+        if d["nonfinite_values"]:
+            if v is not None:
+                raise ValueError("Nonfinite outputs require null error metrics")
+        elif type(v) not in (int,float) or not math.isfinite(v) or v<0:
+            raise ValueError("Invalid accuracy error metric")
+    if not d["nonfinite_values"] and d["mean_abs_error"]>d["max_abs_error"]:
+        raise ValueError("Inconsistent error statistics")
+    expected=not any(d[k] for k in ("nonfinite_values","outside_tolerance_values","top1_mismatches"))
+    if row["accuracy_pass"] is not expected:
+        raise ValueError("Accuracy verdict inconsistent with diagnostics")
+
+
+def compare_logits(torch, actual, expected, counters):
+    """Bound temporary buffers by comparing at most 64 token positions at once."""
+    if actual.shape!=expected.shape or actual.ndim!=3:
+        raise ValueError("Unexpected logits shape")
+    vocab=actual.shape[-1]
+    a=actual.reshape(-1,vocab)
+    e=expected.reshape(-1,vocab)
+    for start in range(0,a.shape[0],64):
+        av=a[start:start+64]
+        ev=e[start:start+64]
+        finite=torch.isfinite(av)&torch.isfinite(ev)
+        counters["logit_values"]+=av.numel()
+        counters["positions"]+=av.shape[0]
+        counters["nonfinite_values"]+=int((~finite).sum().item())
+        counters["outside_tolerance_values"]+=int((~torch.isclose(av,ev,rtol=RTOL,atol=ATOL)).sum().item())
+        counters["top1_mismatches"]+=int((av.argmax(-1)!=ev.argmax(-1)).sum().item())
+        delta=(av.float()-ev.float()).abs().masked_fill(~finite,0)
+        counters["max_abs_error"]=max(counters["max_abs_error"],float(delta.max().item()))
+        counters["abs_error_sum"]+=float(delta.sum(dtype=torch.float64).item())
+
+
 def select(rows):
     if not isinstance(rows,list) or [r["microbatch"] for r in rows]!=list(BATCHES):
         raise ValueError("Incomplete candidate grid")
@@ -84,15 +132,23 @@ def worker():
         # Compare all logits and all top-1 positions against the BF16 batch-4 reference.
         for b in BATCHES:
             check()
-            good=True
+            counters={"logit_values":0,"positions":0,"nonfinite_values":0,
+                      "outside_tolerance_values":0,"top1_mismatches":0,
+                      "max_abs_error":0.0,"abs_error_sum":0.0}
             for i in range(0,4,b):
                 actual=forward(x[i:i+b])
                 expected=reference[i:i+b]
-                good=good and bool(torch.isfinite(actual).all().item()) and bool(
-                    torch.allclose(actual,expected,rtol=RTOL,atol=ATOL)) and bool(
-                    torch.equal(actual.argmax(-1),expected.argmax(-1)))
+                compare_logits(torch,actual,expected,counters)
                 del actual,expected
-            rows[b]["accuracy_pass"]=good
+            total_error=counters.pop("abs_error_sum")
+            if counters["nonfinite_values"]:
+                counters["max_abs_error"]=None
+                counters["mean_abs_error"]=None
+            else:
+                counters["mean_abs_error"]=total_error/counters["logit_values"]
+            rows[b]["accuracy"]=counters
+            rows[b]["accuracy_pass"]=not any(counters[k] for k in
+                ("nonfinite_values","outside_tolerance_values","top1_mismatches"))
         del reference
         # Rotate candidate order; each sample processes the same four sequences.
         for r in range(ROUNDS):
@@ -110,7 +166,7 @@ def worker():
                 rows[b]["peak_allocated_mib"]=max(rows[b]["peak_allocated_mib"],
                     torch.cuda.max_memory_allocated()/1024**2)
     check()
-    data={"schema":1,"model":MODEL,"revision":REVISION,"mode":mode,
+    data={"schema":2,"vocab_size":model.config.vocab_size,"model":MODEL,"revision":REVISION,"mode":mode,
           "torch":str(torch.__version__),"cuda":torch.version.cuda,
           "gpu":torch.cuda.get_device_name(0),"sequence":512,"total_sequences":4,
           "seed":20261128,"precision":"bf16","rtol":RTOL,"atol":ATOL,
@@ -138,7 +194,7 @@ def run_tune(destination,cooldown_seconds=0):
         summary["phase"]="verification"
         verify_throttle(baseline)
         data,digest=load(dest/"candidate-results.json")
-        expected={"schema":1,"model":MODEL,"revision":REVISION,"mode":mode,
+        expected={"schema":2,"model":MODEL,"revision":REVISION,"mode":mode,
                   "sequence":512,"total_sequences":4,"seed":20261128,"precision":"bf16",
                   "rtol":RTOL,"atol":ATOL}
         if any(data.get(k)!=v for k,v in expected.items()):
@@ -146,7 +202,10 @@ def run_tune(destination,cooldown_seconds=0):
         for key in ("torch","cuda","gpu"):
             if not isinstance(data.get(key),str) or not data[key]:
                 raise ValueError("Missing environment metadata")
+        for row in data["rows"]:
+            validate_accuracy(row,data["vocab_size"])
         summary["result"]=select(data["rows"])
+        summary["vocab_size"]=data["vocab_size"]
         summary["candidate_sha256"]=digest
         summary["status"]="PASS"
         summary["phase"]="complete"
