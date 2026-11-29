@@ -15,7 +15,8 @@
 | Current boot file archive | Author transcript at 9173e9a: GNU tar comparison and SHA-256 PASS; 29 entries; not full system recovery |
 | Offline boot archive verifier | Reference-device author transcript PASS (eed0179); 60/60 tests; 29 entries, 5 EFI files |
 | Package and DKMS recovery inventory | Author transcript at a5006dc: 66/66 tests; 25/29 cache candidates; both current kernels report clean DKMS installs |
-| Selected-package recovery bundle | Implemented; pending validation; not signature trust or dependency closure |
+| Selected-package recovery bundle | Author transcript at d60a6d8: 71/71 tests, 27/29 copied and verified; 2 missing; trust and dependency closure unverified |
+| Isolated configuration rollback rehearsal | Implemented; pending validation; no live restore |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 
