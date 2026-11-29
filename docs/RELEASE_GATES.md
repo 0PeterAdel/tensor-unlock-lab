@@ -27,6 +27,7 @@
 | Offline precision audit comparison | 115/115 local CPU tests and CI PASS at 08e9787; fresh matched stock evidence deferred |
 | Training microbatch tuner | Implemented; CPU and hardware validation pending; no settings applied |
 | Community inventory and tiny CUDA smoke | Implemented; CPU and external hardware validation pending; reference gates unchanged |
+| Adaptive hardware routing at install/upgrade | Implemented; CPU validation pending; no automatic GPU execution |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 

@@ -18,7 +18,7 @@ MANIFEST_SHA = "de3d3afebf17fc2256e53a3562f4ded1ae40edbf6243d35b9671530c042f39cd
 CORE_V1 = ("tensorctl","lab_report.py","lab_benchmark.py","lab_setup.py","lab_backup.py",
         "lab_recovery.py","lab_boot_archive.py","lab_packages.py","lab_package_bundle.py",
         "lab_rehearsal.py","LICENSE","NOTICE")
-CORE = CORE_V1 + ("lab_optimize.py","lab_autotune.py","lab_training_tune.py","lab_community.py")
+CORE = CORE_V1 + ("lab_optimize.py","lab_autotune.py","lab_training_tune.py","lab_community.py","lab_hardware.py")
 RESEARCH = "research/original/"
 MARKER = "install-manifest.json"
 
@@ -180,6 +180,7 @@ def uninstall(home):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command",choices=("install","upgrade","uninstall"),nargs="?",default="install")
+    parser.add_argument("--no-discovery",action="store_true",help="skip read-only hardware routing after install/upgrade")
     args=parser.parse_args()
     if platform.system()!="Linux" or os.geteuid()==0 or sys.version_info<(3,11):
         parser.exit(1,"Linux, Python 3.11+ and a normal user required. Do not use sudo.\n")
@@ -190,6 +191,16 @@ def main():
             result=upgrade(SOURCE,Path.home())
         else:
             result=uninstall(Path.home())
+        if args.command!="uninstall" and not args.no_discovery:
+            # Discovery is best effort and cannot invalidate a completed CLI install.
+            try:
+                target,_=locations(Path.home())
+                probe=subprocess.run([sys.executable,"-B",str(target/"lab_hardware.py")],
+                                     check=True,capture_output=True,text=True,timeout=20)
+                result["hardware_plan"]=json.loads(probe.stdout)
+            except (OSError,ValueError,subprocess.SubprocessError) as exc:
+                result["hardware_plan"]={"status":"UNAVAILABLE","recommended_route":"offline-only",
+                                         "execution_allowed":False,"reason":type(exc).__name__}
         print(json.dumps(result,indent=2))
     except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as exc:
         parser.exit(1,f"CLI setup stopped: {exc}\n")

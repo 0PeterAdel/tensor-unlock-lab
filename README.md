@@ -69,7 +69,7 @@ python3 install.py
 ~/.local/bin/tensorctl --help
 ```
 
-No sudo, pip or network required. This installs the tool only, not the GPU unlock. See [installation and removal](docs/INSTALL.md).
+No sudo, pip or network required. Installation automatically prints a read-only adaptive hardware plan (architecture, observed resources, candidate precision and next route). Refresh with `tensorctl hardware-plan`; skip discovery with `python3 install.py --no-discovery`. This installs the tool only, not the GPU unlock. See [installation and removal](docs/INSTALL.md).
 
 ## Setup and recovery planning
 
@@ -154,7 +154,7 @@ Our chunked FP32 promotion is a custom-kernel correction, not a universal fix to
 
 ## Compatibility
 
-**Community GPU Validation is open!** Start with a sanitized, read-only inventory on your existing NVIDIA driver (Linux or Windows where nvidia-smi is available):
+**Community GPU Validation is open!** Adaptive routing selects the reference preflight, a tiny community smoke candidate, inventory-only, or offline-only; no new GPU is granted access to historical benchmarks. See [adaptive hardware routing](docs/HARDWARE_ROUTING.md). Start with a sanitized, read-only inventory on your existing NVIDIA driver (Linux or Windows where nvidia-smi is available):
 
 ```bash
 git clone https://github.com/0PeterAdel/tensor-unlock-lab.git
