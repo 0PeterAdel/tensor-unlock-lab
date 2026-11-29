@@ -27,3 +27,7 @@ Run `python3 tensorctl backup-config --out "$HOME/tensorctl-config-snapshot"` wi
 `python3 tensorctl boot-inventory` enumerates selected boot artifact metadata under `/boot`, `/efi` and `/boot/efi`, detects available kernel module directories and queries mount targets/types. Paths may overlap; inaccessible paths and symlinks require manual review. The scan is bounded and does not copy boot files, establish package ownership or prove EFI coverage. No device identifiers or mount options are requested.
 
 `python3 tensorctl rollback-plan --out PATH_TO_PRIVATE_SNAPSHOT` verifies the selected configuration snapshot and compares it with current files. Changed, newly present and missing paths are flagged for review. Unchanged files need no configuration action. No files are restored or deleted. This is not an automatic recovery procedure; execution remains prohibited.
+
+### Restricted boot mounts
+
+A root-only mounted `/boot` (observed VFAT on the reference system) must remain protected. Inaccessible paths are review-required, not evidence of absence. Do not chmod or remount the ESP for this tool. Keep `tensorctl` unprivileged; if a privileged backup is needed, use independently reviewed operating-system tools to read the mounted filesystem into a private local archive. Compare the archive with the mounted files while updates are stopped, and retain a separate integrity hash. A file-level archive does not include partition tables, NVRAM boot entries or package state, and does not prove recovery bootability. Do not restore or publish it without review.

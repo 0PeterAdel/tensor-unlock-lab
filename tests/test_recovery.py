@@ -36,6 +36,16 @@ class RecoveryTests(unittest.TestCase):
     def test_absent(self):
         self.assertEqual(scan_boot(self.root,"/efi")["state"],"absent")
 
+    @patch("lab_recovery.Path.lstat",side_effect=PermissionError("Access denied"))
+    def test_inaccessible_root_is_not_absent(self, lstat):
+        result=scan_boot(self.root,"/boot/efi")
+        self.assertEqual(result["state"],"review_required")
+        self.assertTrue(result["issues"])
+
+    def test_not_directory(self):
+        self.write("boot")
+        self.assertEqual(scan_boot(self.root,"/boot")["state"],"review_required")
+
     @patch("lab_recovery.MAX_ENTRIES",1)
     def test_bounded_scan(self):
         self.write("boot/one.efi")
@@ -46,6 +56,7 @@ class RecoveryTests(unittest.TestCase):
     @patch("lab_recovery.platform.system",return_value="Linux")
     def test_inventory_never_authorizes(self, system, uid):
         (self.root/"usr/lib/modules/7.0-test").mkdir(parents=True)
+        (self.root/"usr/lib/modules/.old").mkdir()
         self.assertEqual(kernel_inventory(self.root),["7.0-test"])
         result=boot_inventory(self.root)
         self.assertFalse(result["execution_allowed"])

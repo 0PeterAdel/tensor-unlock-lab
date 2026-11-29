@@ -28,11 +28,18 @@ def mount_info(path):
 def scan_boot(root, relative):
     base = root / relative.lstrip("/")
     result = {"root":relative,"state":"absent","artifacts":[],"issues":[]}
-    if base.is_symlink():
-        result["state"]="review_required"
-        result["issues"].append("Boot root is a symlink")
+    # exists() can suppress permission errors on newer Python versions.
+    try:
+        mode = base.lstat().st_mode
+    except FileNotFoundError:
         return result
-    if not base.exists():
+    except OSError as exc:
+        result["state"]="review_required"
+        result["issues"].append(str(exc))
+        return result
+    if not stat.S_ISDIR(mode):
+        result["state"]="review_required"
+        result["issues"].append("Boot root is not a real directory")
         return result
     result["state"]="scanned"
     pending=[(base,0)]
@@ -72,7 +79,7 @@ def kernel_inventory(root):
     base=root/"usr/lib/modules"
     try:
         return sorted(p.name for p in base.iterdir()
-                      if p.is_dir() and not p.is_symlink())
+                      if not p.name.startswith(".") and p.is_dir() and not p.is_symlink())
     except OSError:
         return []
 
