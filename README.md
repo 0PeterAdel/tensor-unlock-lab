@@ -22,7 +22,7 @@
 </div>
 
 > [!WARNING]
-> Research preview: currently diagnostics, offline reports and opt-in experimental benchmark wrappers. The original sources are archived in the repository. The native tensor-probe and promoted FP8 accuracy wrappers have passed reference-device runs; three wrappers remain pending. Automated installation/rollback is not implemented. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
+> Research preview: currently diagnostics, offline reports and opt-in experimental benchmark wrappers. The original sources are archived in the repository. The native tensor-probe and promoted FP8 accuracy wrappers have passed reference-device runs; three wrappers remain pending. User-local CLI installation is available; automated GPU unlock activation and live system rollback are not implemented. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
 
 ## Why this project?
 
@@ -59,6 +59,17 @@ python3 tensorctl doctor --json > gpu-diagnostic.json
 ```
 
 No root access, firmware writes, driver changes, package installation or data uploads are performed by the diagnostic. A missing or null target is not proof of an entirely unmodified system. Review diagnostic output before sharing it.
+
+### Install the CLI locally
+
+From a reviewed checkout, run:
+
+```bash
+python3 install.py
+~/.local/bin/tensorctl --help
+```
+
+No sudo, pip or network required. This installs the tool only, not the GPU unlock. See [installation and removal](docs/INSTALL.md).
 
 ## Setup and recovery planning
 
