@@ -10,7 +10,7 @@ PROFILES = {
         "min_free_vram_mib":6000,"min_available_ram_mib":4096,"turbo_disabled_required":True,
         "evidence":"Short historical synthetic-input training, one stock and three unlocked runs; not general model training advice.",
         "historical_gain_percent":16.30,
-        "validation":"Guarded historical training runner implemented; hardware validation pending."
+        "validation":"Guarded historical training runner passed an author-reported reference-device run."
     },
     "qwen-small": {
         "model":"qwen3:0.6b","settings":{"quantization":"Q4_K_M","num_ctx":2048,"num_batch":512,"num_predict":128,"temperature":0,"seed":42,"think":False},

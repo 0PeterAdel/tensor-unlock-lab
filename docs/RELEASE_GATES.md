@@ -7,7 +7,7 @@
 | Original archive integrity and syntax | Verified during intake |
 | Original sources committed to GitHub | Published: 68547a7 |
 | Initial benchmark wrappers | Implemented; CPU-only CI passed |
-| Hardware validation | Partial: tensor-probe, fp8-accuracy, int-accuracy, GEMM and memory PASS; BF16 training pending |
+| Hardware validation | 6/6 historical benchmark wrappers PASS on author reference device; independent replication pending |
 | Read-only preflight, bounded cooldown, throttle monitoring | Author transcript at f646148: preflight blocked under load, subsequent isolated integer test PASS; broader validation pending |
 | Setup planning | Reference-device author transcript PASS (32f3d62); CPU CI passed; execution prohibited |
 | Current configuration snapshot and integrity verification | Reference-device author transcript PASS (c66a561); 4/4 selected files, 43/43 local tests; not full recovery |
@@ -21,7 +21,8 @@
 | User-local CLI installation/removal | Author transcript at f95c99a: 81/81 tests, installed CLI help/doctor/setup-plan passed; no GPU activation |
 | User-local CLI upgrade | Author transcript at 4af5e20: 84/84 tests, upgrade succeeded, previous tree retained |
 | Historical workload optimization profiles | Author transcript at 4a527be: 90/90 tests; all profiles correctly blocked by current conditions |
-| Guarded historical BF16 training reproduction | 96/96 local CPU tests and CPU CI PASS at f646148; BF16 GPU run pending; no automatic tuning |
+| Guarded historical BF16 training reproduction | 96/96 local CPU tests and CPU CI PASS at f646148; BF16 GPU run PASS at 60cb598 |
+| Experimental forward microbatch tuner | Implemented; CPU and hardware validation pending; no settings applied |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 
