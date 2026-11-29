@@ -46,7 +46,7 @@ def validate_accuracy(row, vocab_size):
         raise ValueError("Accuracy verdict inconsistent with diagnostics")
 
 
-def compare_logits(torch, actual, expected, counters):
+def compare_logits(torch, actual, expected, counters, fp32_compare=False):
     """Bound temporary buffers by comparing at most 64 token positions at once."""
     if actual.shape!=expected.shape or actual.ndim!=3:
         raise ValueError("Unexpected logits shape")
@@ -56,6 +56,8 @@ def compare_logits(torch, actual, expected, counters):
     for start in range(0,a.shape[0],64):
         av=a[start:start+64]
         ev=e[start:start+64]
+        if fp32_compare:
+            av,ev=av.float(),ev.float()
         finite=torch.isfinite(av)&torch.isfinite(ev)
         counters["logit_values"]+=av.numel()
         counters["positions"]+=av.shape[0]
@@ -94,7 +96,68 @@ def select(rows):
             "settings_applied":False,
             "notice":"Candidate choice for this fixed-input forward workload only; no training, decode or quality claim."}
 
-def worker():
+def audit_grid():
+    return [(precision,b) for precision in ("fp32","bf16") for b in BATCHES]
+
+
+def validate_audit(rows, vocab_size):
+    if not isinstance(rows,list) or [(r["precision"],r["microbatch"]) for r in rows]!=audit_grid():
+        raise ValueError("Incomplete precision audit grid")
+    for row in rows:
+        if type(row["microbatch"]) is not int:
+            raise ValueError("Invalid audit microbatch")
+        validate_accuracy(row,vocab_size)
+        digest=row["output_sha256"]
+        if not isinstance(digest,str) or len(digest)!=64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError("Invalid output digest")
+    return {"reference":"fp32-batch4","comparisons":rows,
+            "settings_applied":False,"selection_performed":False,
+            "notice":"Diagnostic agreement with a same-device FP32 reference, not a model-quality or hardware-causation verdict."}
+
+
+def precision_audit(torch, model, x, check):
+    # Full FP32 model forward with TF32 disabled; same SDPA policy as tuner.
+    torch.set_float32_matmul_precision("highest")
+    torch.backends.cuda.matmul.allow_tf32=False
+    torch.backends.cudnn.allow_tf32=False
+    with torch.inference_mode(),torch.autocast("cuda",enabled=False):
+        check()
+        reference=model(input_ids=x,use_cache=False).logits
+        if reference.dtype!=torch.float32:
+            raise ValueError("FP32 reference dtype required")
+        if not torch.isfinite(reference).all().item():
+            raise ValueError("Nonfinite FP32 reference")
+    rows=[]
+    for precision,b in audit_grid():
+        check()
+        counters={"logit_values":0,"positions":0,"nonfinite_values":0,
+                  "outside_tolerance_values":0,"top1_mismatches":0,
+                  "max_abs_error":0.0,"abs_error_sum":0.0}
+        digest=hashlib.sha256()
+        with torch.inference_mode(),torch.autocast("cuda",dtype=torch.bfloat16,enabled=precision=="bf16"):
+            for i in range(0,4,b):
+                check()
+                actual=model(input_ids=x[i:i+b],use_cache=False).logits
+                compare_logits(torch,actual,reference[i:i+b],counters,fp32_compare=True)
+                # Hash ordered FP32-cast logits without writing raw model outputs.
+                flat=actual.reshape(-1,actual.shape[-1])
+                for start in range(0,flat.shape[0],64):
+                    digest.update(flat[start:start+64].float().cpu().contiguous().numpy().tobytes())
+                del flat,actual
+        total_error=counters.pop("abs_error_sum")
+        if counters["nonfinite_values"]:
+            counters["max_abs_error"]=None
+            counters["mean_abs_error"]=None
+        else:
+            counters["mean_abs_error"]=total_error/counters["logit_values"]
+        rows.append({"precision":precision,"microbatch":b,"accuracy":counters,
+                     "accuracy_pass":not any(counters[k] for k in
+                         ("nonfinite_values","outside_tolerance_values","top1_mismatches")),
+                     "output_sha256":digest.hexdigest()})
+    return rows
+
+
+def worker(audit=False):
     import os
     os.environ["HF_HUB_OFFLINE"]="1"
     os.environ["TRANSFORMERS_OFFLINE"]="1"
@@ -122,6 +185,19 @@ def worker():
         gate()
         training_guard(mode,False)
         verify_throttle(baseline)
+    if audit:
+        data={"schema":1,"audit":"fp32-reference","model":MODEL,"revision":REVISION,
+              "mode":mode,"torch":str(torch.__version__),"cuda":torch.version.cuda,
+              "gpu":torch.cuda.get_device_name(0),"sequence":512,"total_sequences":4,
+              "seed":20261128,"vocab_size":model.config.vocab_size,"rtol":RTOL,"atol":ATOL,
+              "reference":"fp32-batch4","tf32":False,
+              "input_sha256":hashlib.sha256(x.cpu().contiguous().numpy().tobytes()).hexdigest(),
+              "rows":precision_audit(torch,model,x,check)}
+        check()
+        with Path("candidate-results.json").open("x") as f:
+            json.dump(data,f,indent=2)
+        print(json.dumps(data,indent=2),flush=True)
+        return
     def forward(part):
         return model(input_ids=part,use_cache=False).logits
     with torch.inference_mode(),torch.autocast("cuda",dtype=torch.bfloat16):
@@ -175,12 +251,12 @@ def worker():
         json.dump(data,f,indent=2)
     print(json.dumps(data,indent=2),flush=True)
 
-def run_tune(destination,cooldown_seconds=0):
+def run_tune(destination,cooldown_seconds=0,audit=False):
     from lab_report import load
     dest=Path(destination).resolve()
     dest.mkdir(mode=0o700,parents=True,exist_ok=False)
     summary={"status":"INCOMPLETE","phase":"preflight",
-             "case":"bf16-forward-microbatch","settings_applied":False,
+             "case":"fp32-reference-audit" if audit else "bf16-forward-microbatch","settings_applied":False,
              "source_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     try:
         summary["initial"]=cooldown(cooldown_seconds)
@@ -188,7 +264,7 @@ def run_tune(destination,cooldown_seconds=0):
         training_guard(mode,True)
         baseline=throttle_counts()
         summary["phase"]="workload"
-        monitored([sys.executable,"-B",str(Path(__file__).resolve()),"--worker"],
+        monitored([sys.executable,"-B",str(Path(__file__).resolve()),"--audit-worker" if audit else "--worker"],
                   dest/"workload.log",dest/"telemetry.jsonl",dest,
                   baseline=baseline,extra_guard=lambda initial:training_guard(mode,initial))
         summary["phase"]="verification"
@@ -197,14 +273,24 @@ def run_tune(destination,cooldown_seconds=0):
         expected={"schema":2,"model":MODEL,"revision":REVISION,"mode":mode,
                   "sequence":512,"total_sequences":4,"seed":20261128,"precision":"bf16",
                   "rtol":RTOL,"atol":ATOL}
+        if audit:
+            expected.pop("precision")
+            expected.update(schema=1,audit="fp32-reference",reference="fp32-batch4",tf32=False)
         if any(data.get(k)!=v for k,v in expected.items()):
             raise ValueError("Unexpected candidate protocol")
         for key in ("torch","cuda","gpu"):
             if not isinstance(data.get(key),str) or not data[key]:
                 raise ValueError("Missing environment metadata")
-        for row in data["rows"]:
-            validate_accuracy(row,data["vocab_size"])
-        summary["result"]=select(data["rows"])
+        if audit:
+            summary["result"]=validate_audit(data["rows"],data["vocab_size"])
+            digest_input=data["input_sha256"]
+            if not isinstance(digest_input,str) or len(digest_input)!=64 or any(c not in "0123456789abcdef" for c in digest_input):
+                raise ValueError("Invalid input digest")
+            summary["protocol"]={k:v for k,v in data.items() if k!="rows"}
+        else:
+            for row in data["rows"]:
+                validate_accuracy(row,data["vocab_size"])
+            summary["result"]=select(data["rows"])
         summary["vocab_size"]=data["vocab_size"]
         summary["candidate_sha256"]=digest
         summary["status"]="PASS"
@@ -218,6 +304,6 @@ def run_tune(destination,cooldown_seconds=0):
     return summary
 
 if __name__=="__main__":
-    if sys.argv[1:]!=["--worker"]:
-        raise SystemExit("Use tensorctl tune --run --out NEW_DIRECTORY")
-    worker()
+    if sys.argv[1:] not in (["--worker"],["--audit-worker"]):
+        raise SystemExit("Use tensorctl tune or precision-audit --run --out NEW_DIRECTORY")
+    worker(audit=sys.argv[1:] == ["--audit-worker"])

@@ -72,3 +72,34 @@ class AccuracyDiagnosticTests(unittest.TestCase):
         row["accuracy"]["max_abs_error"]=None
         row["accuracy"]["mean_abs_error"]=None
         validate_accuracy(row,10)
+
+class PrecisionAuditTests(unittest.TestCase):
+    def grid(self):
+        from lab_autotune import audit_grid
+        return [{"precision":p,"microbatch":b,"output_sha256":"a"*64,
+                 **AccuracyDiagnosticTests().fixture()} for p,b in audit_grid()]
+
+    def test_diagnostic_only(self):
+        from lab_autotune import validate_audit
+        result=validate_audit(self.grid(),10)
+        self.assertFalse(result["selection_performed"])
+        self.assertFalse(result["settings_applied"])
+
+    def test_missing_arm(self):
+        from lab_autotune import validate_audit
+        with self.assertRaises(ValueError):
+            validate_audit(self.grid()[:-1],10)
+
+    def test_invalid_hash(self):
+        from lab_autotune import validate_audit
+        rows=self.grid()
+        rows[0]["output_sha256"]="x"*64
+        with self.assertRaises(ValueError):
+            validate_audit(rows,10)
+
+    def test_disagreement_is_recorded(self):
+        from lab_autotune import validate_audit
+        rows=self.grid()
+        rows[-1]["accuracy"]["top1_mismatches"]=5
+        rows[-1]["accuracy_pass"]=False
+        self.assertFalse(validate_audit(rows,10)["comparisons"][-1]["accuracy_pass"])
