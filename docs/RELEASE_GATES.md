@@ -14,7 +14,8 @@
 | Boot artifact inventory and configuration rollback planning | Author transcript at 2cbd702: 50/50 tests, 4/4 unchanged; boot scan blocked by permissions; no restore execution |
 | Current boot file archive | Author transcript at 9173e9a: GNU tar comparison and SHA-256 PASS; 29 entries; not full system recovery |
 | Offline boot archive verifier | Reference-device author transcript PASS (eed0179); 60/60 tests; 29 entries, 5 EFI files |
-| Package and DKMS recovery inventory | Implemented; pending validation; cache candidates only |
+| Package and DKMS recovery inventory | Author transcript at a5006dc: 66/66 tests; 25/29 cache candidates; both current kernels report clean DKMS installs |
+| Selected-package recovery bundle | Implemented; pending validation; not signature trust or dependency closure |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 
