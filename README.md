@@ -76,6 +76,8 @@ The [source staging guide](docs/IMPORT.md) documents a local-only, allowlisted i
 
 ## Experimental benchmarks
 
+Check readiness without launching a GPU workload: `python3 tensorctl preflight`. An optional `--cooldown 120` waits for stable temperatures and low CPU load. The runner never changes system settings or bypasses thermal gates.
+
 List workloads with `python3 tensorctl benchmark`. On the reference laptop only, opt in with `python3 tensorctl benchmark tensor-probe --run --out results/probe-01`. See [requirements and safety limits](docs/BENCHMARKS.md). The tensor-probe wrapper passed 768/768 numerical checks and the promoted FP8 wrapper passed 545,792/545,792 numerical values on the reference device. The integer wrapper stopped at a CPU thermal gate; GEMM and memory wrappers remain pending. See [native probe](research/validation/2026-11-29-tensor-probe.md) and [FP8 validation](research/validation/2026-11-29-fp8.md).
 
 ## Measured results

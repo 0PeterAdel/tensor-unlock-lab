@@ -63,7 +63,61 @@ def power_check():
     if not any(mains) or not batteries or any(not 60 <= b <= 100 for b in batteries):
         raise ValueError("Reference laptop requires AC and battery >=60%")
 
-def gate(initial=False):
+class PreflightBlocked(ValueError):
+    """A measured condition prevents starting a workload."""
+
+def cpu_ticks():
+    row = Path("/proc/stat").read_text().splitlines()[0].split()
+    if row[0] != "cpu" or len(row) < 9:
+        raise ValueError("CPU utilization unavailable")
+    ticks = [int(v) for v in row[1:9]]
+    return sum(ticks), ticks[3] + ticks[4]
+
+def cpu_load():
+    total_a, idle_a = cpu_ticks()
+    time.sleep(1)
+    total_b, idle_b = cpu_ticks()
+    total, idle = total_b-total_a, idle_b-idle_a
+    if total <= 0 or not 0 <= idle <= total:
+        raise ValueError("Invalid CPU utilization sample")
+    return 100*(total-idle)/total
+
+def throttle_counts():
+    paths = sorted(Path("/sys/devices/system/cpu").glob("cpu[0-9]*/thermal_throttle/package_throttle_count"))
+    if not paths:
+        raise ValueError("CPU thermal throttle counter unavailable")
+    return {str(p): int(p.read_text().strip()) for p in paths}
+
+def verify_throttle(baseline):
+    current = throttle_counts()
+    if current != baseline:
+        raise ValueError("CPU thermal throttle counter changed")
+
+def cooldown(seconds=0):
+    if not 0 <= seconds <= 120:
+        raise ValueError("Cooldown must be between 0 and 120 seconds")
+    deadline = time.monotonic()+seconds
+    consecutive = 0
+    while True:
+        sample = gate(initial=True, check_temperature=False)
+        load = cpu_load()
+        sample["cpu_busy_percent"] = round(load, 2)
+        # Resample after the CPU-load interval before accepting.
+        sample.update(gate(initial=True, check_temperature=False))
+        if sample["cpu_c"] <= 70 and sample["gpu_c"] < 65 and load <= 20:
+            consecutive += 1
+            if consecutive >= (3 if seconds else 1):
+                return sample
+        else:
+            consecutive = 0
+        if time.monotonic() >= deadline:
+            raise PreflightBlocked(
+                f"Cooldown/load gate: CPU {sample['cpu_c']:.1f} C, "
+                f"GPU {sample['gpu_c']:.1f} C, CPU busy {load:.1f}%; "
+                "requires CPU <=70 C, GPU <65 C and CPU busy <=20%")
+        time.sleep(min(2, max(0,deadline-time.monotonic())))
+
+def gate(initial=False, check_temperature=True):
     if platform.system() != "Linux" or os.geteuid() == 0:
         raise ValueError("Run on Linux as a normal user, not root")
     product = Path("/sys/class/dmi/id/product_name").read_text().strip()
@@ -79,10 +133,12 @@ def gate(initial=False):
         raise ValueError("GPU is outside reference execution profile")
     g, watts, free = map(float, (g, watts, free))
     c = cpu_temp()
-    if not all(math.isfinite(v) for v in (g,watts,free)) or not 0 <= g < (65 if initial else 85):
-        raise ValueError("GPU thermal gate failed")
-    if c >= (75 if initial else 90):
-        raise ValueError("CPU thermal gate failed")
+    if not all(math.isfinite(v) for v in (g,watts,free)) or not 0 <= g < 120:
+        raise ValueError("Invalid GPU sensor reading")
+    if check_temperature and g >= (65 if initial else 85):
+        raise PreflightBlocked(f"GPU thermal gate failed: {g:.1f} C")
+    if check_temperature and c >= (75 if initial else 90):
+        raise PreflightBlocked(f"CPU thermal gate failed: {c:.1f} C")
     if not 79.9 <= watts <= 80.1 or (initial and free < 2500):
         raise ValueError("80 W cap or free VRAM gate failed")
     power_check()
@@ -111,13 +167,15 @@ def stop_group(proc):
         pass
     proc.wait(timeout=5)
 
-def monitored(command, out, telemetry, cwd, timeout=90):
+def monitored(command, out, telemetry, cwd, timeout=90, baseline=None):
     env = dict(os.environ)
     env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
     env["CUDA_VISIBLE_DEVICES"] = "0"
     env.pop("PYTHONOPTIMIZE", None)
     env["PYTHONUNBUFFERED"] = "1"
     gate(initial=True)
+    if baseline is not None:
+        verify_throttle(baseline)
     with out.open("x") as log, telemetry.open("a") as trace:
         proc = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
                                 cwd=cwd, env=env, start_new_session=True)
@@ -127,12 +185,16 @@ def monitored(command, out, telemetry, cwd, timeout=90):
                 if time.monotonic() - start >= timeout:
                     raise ValueError("Workload deadline exceeded")
                 sample = gate()
+                if baseline is not None:
+                    verify_throttle(baseline)
                 trace.write(json.dumps({"elapsed_s":time.monotonic()-start, **sample})+"\n")
                 trace.flush()
                 time.sleep(0.25)
             if proc.returncode != 0:
                 raise ValueError(f"Child exited {proc.returncode}; inspect {out.name}")
             sample = gate()
+            if baseline is not None:
+                verify_throttle(baseline)
             trace.write(json.dumps({"elapsed_s":time.monotonic()-start, **sample})+"\n")
         finally:
             if proc.poll() is None:
@@ -165,30 +227,40 @@ def check_result(case, output):
         raise ValueError("Missing integer accuracy PASS")
     return {"verification":"PASS","details":"See workload.log"}
 
-def run(case, destination):
+def run(case, destination, cooldown_seconds=0):
     source, kind = verified_source(case)
-    initial = gate(initial=True)
     compiler = shutil.which("nvcc") if kind == "cuda" else None
     if kind == "cuda" and not compiler:
         raise ValueError("CUDA toolkit nvcc is required for native workloads")
     dest = Path(destination).resolve()
     dest.mkdir(parents=True, exist_ok=False)
     summary = {"case":case,"source_sha256":hashlib.sha256(source.read_bytes()).hexdigest(),
-               "initial":initial,"status":"INCOMPLETE",
+               "phase":"preflight","status":"INCOMPLETE",
                "notice":"Experimental reference profile; sampled safety checks cannot guarantee hardware stability."}
     try:
+        summary["initial"] = cooldown(cooldown_seconds)
+        baseline = throttle_counts()
+        summary["throttle_counter_values_before"] = sorted(baseline.values())
         if kind == "cuda":
+            summary["phase"] = "build"
             binary = dest / "workload"
             monitored([compiler,"-O3","-arch=sm_89",str(source),"-o",str(binary)],
-                      dest/"build.log",dest/"telemetry.jsonl",dest)
+                      dest/"build.log",dest/"telemetry.jsonl",dest,baseline=baseline)
+            summary["phase"] = "post-build cooldown"
+            cooldown(cooldown_seconds)
+            verify_throttle(baseline)
             command = [str(binary)]
         else:
             command = [sys.executable,str(source)]
-        monitored(command,dest/"workload.log",dest/"telemetry.jsonl",dest)
+        summary["phase"] = "workload"
+        monitored(command,dest/"workload.log",dest/"telemetry.jsonl",dest,baseline=baseline)
+        summary["phase"] = "verification"
+        verify_throttle(baseline)
         summary["result"] = check_result(case,(dest/"workload.log").read_text())
         summary["status"] = "PASS"
+        summary["phase"] = "complete"
     except (Exception, KeyboardInterrupt) as exc:
-        summary["status"]="FAILED"
+        summary["status"]="BLOCKED" if isinstance(exc, PreflightBlocked) and summary["phase"] in ("preflight", "post-build cooldown") else "FAILED"
         summary["error"]=str(exc) or type(exc).__name__
         raise
     finally:
