@@ -47,3 +47,7 @@ Run `python3 tensorctl bundle-packages --out NEW_PRIVATE_DIRECTORY` to copy exac
 ### Isolated configuration rollback rehearsal
 
 Run `python3 tensorctl rehearse-rollback --out PATH_TO_PRIVATE_SNAPSHOT`. It verifies the snapshot, reconstructs selected configuration files inside a new private temporary directory, injects changed content, missing files, mode drift and newly present files, checks detection, restores the fixture and checks idempotence. Scenarios with no eligible paths are NOT_APPLICABLE. The temporary directory is cleaned up; the original snapshot is not changed. No user-selected restoration target, real system writes, root privileges, package operations or reboot are supported. A successful rehearsal does not validate a real rollback, ownership, bootability or package recovery.
+
+### Isolated boot archive rehearsal
+
+Run `python3 tensorctl rehearse-boot --out PATH_TO_BOOT_BACKUP` as a normal user. After offline verification, the same open archive is read into a newly allocated private temporary directory under HOME. Files are streamed, hashed, reread and compared; the fixture is removed on completion. Free space for the payload plus 128 MiB is required. No caller-selected restore target, boot mount writes, archive permission/ownership restoration, EFI execution or package restoration is supported. This is not a boot test or a live rollback.

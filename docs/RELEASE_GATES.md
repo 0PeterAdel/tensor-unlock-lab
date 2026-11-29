@@ -16,7 +16,8 @@
 | Offline boot archive verifier | Reference-device author transcript PASS (eed0179); 60/60 tests; 29 entries, 5 EFI files |
 | Package and DKMS recovery inventory | Author transcript at a5006dc: 66/66 tests; 25/29 cache candidates; both current kernels report clean DKMS installs |
 | Selected-package recovery bundle | Author transcript at d60a6d8: 71/71 tests, 27/29 copied and verified; 2 missing; trust and dependency closure unverified |
-| Isolated configuration rollback rehearsal | Implemented; pending validation; no live restore |
+| Isolated configuration rollback rehearsal | Author transcript at 01cdc74: 74/74 tests, three applicable scenarios restored 4/4 files; new files N/A; no live restore |
+| Isolated boot archive file rehearsal | Implemented; pending validation; no EFI execution |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 

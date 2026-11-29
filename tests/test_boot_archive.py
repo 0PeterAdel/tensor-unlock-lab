@@ -4,7 +4,8 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
-from lab_boot_archive import verify_boot_archive, ARCHIVE
+from lab_boot_archive import verify_boot_archive, rehearse_boot_archive, ARCHIVE
+from unittest.mock import patch
 
 class BootArchiveTests(unittest.TestCase):
     def setUp(self):
@@ -81,3 +82,25 @@ class BootArchiveTests(unittest.TestCase):
         (self.root/ARCHIVE).chmod(0o644)
         with self.assertRaises(ValueError):
             verify_boot_archive(self.root)
+
+    def test_rehearsal(self):
+        self.make_archive(("EFI/BOOT/BOOTX64.EFI","initramfs.img"))
+        with patch("lab_boot_archive.Path.home",return_value=self.root), patch("lab_boot_archive.os.geteuid",return_value=1000):
+            result=rehearse_boot_archive(self.root)
+        self.assertEqual(result["restored_files"],2)
+        self.assertEqual(result["restored_hashes_verified"],2)
+        self.assertEqual(result["restored_bytes"],8)
+        self.assertTrue(result["fixture_cleaned"])
+        self.assertFalse(result["recovery_verified"])
+        self.assertEqual(set(p.name for p in self.root.iterdir()),{ARCHIVE,"SHA256SUMS"})
+
+    def test_rehearsal_rejects_unsafe(self):
+        self.make_archive(("../outside.efi",))
+        with patch("lab_boot_archive.os.geteuid",return_value=1000):
+            with self.assertRaises(ValueError):
+                rehearse_boot_archive(self.root)
+
+    def test_rehearsal_root_refused(self):
+        with patch("lab_boot_archive.os.geteuid",return_value=0):
+            with self.assertRaises(ValueError):
+                rehearse_boot_archive(self.root)
