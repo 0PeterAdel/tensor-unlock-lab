@@ -9,6 +9,7 @@
 | Initial benchmark wrappers | Implemented; CPU-only CI passed |
 | Hardware validation | Partial: tensor-probe and fp8-accuracy PASS; integer thermal stop; GEMM and memory pending; repeat validation deferred until stable cooling |
 | Read-only preflight, bounded cooldown, throttle monitoring | Implemented; pending validation |
+| Setup planning | Implemented; read-only, execution prohibited |
 | Firmware installation, recovery, rollback | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 

@@ -60,6 +60,10 @@ python3 tensorctl doctor --json > gpu-diagnostic.json
 
 No root access, firmware writes, driver changes, package installation or data uploads are performed by the diagnostic. A missing or null target is not proof of an entirely unmodified system. Review diagnostic output before sharing it.
 
+## Setup and recovery planning
+
+Run `python3 tensorctl setup-plan` for a read-only inventory of the reference setup, boot target and selected configuration fingerprints. It does not install anything or authorize installation. See [setup and recovery gates](docs/SETUP.md).
+
 ## Offline Stock vs Unlocked reports
 
 Compare existing local benchmark summaries without running GPU workloads:
