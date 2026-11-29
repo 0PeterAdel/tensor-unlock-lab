@@ -99,10 +99,16 @@ def recommend(rows, sizes):
     return choices
 
 
-def worker():
-    # The parent rechecks environment while this fixed, bounded process runs.
+def worker(plan_path):
+    # Parent-selected protocol is immutable for this run; recheck live headroom.
+    requested,_=load(plan_path)
     g=guard()
-    plan=protocol(g)
+    live=protocol(g)
+    plan=requested["protocol"]
+    if requested["identity"]!=identity(g) or plan["precisions"]!=live["precisions"] or any(n not in live["sizes"] for n in plan["sizes"]):
+        raise ValueError("Parent plan no longer fits current device")
+    if plan!={**live,"sizes":plan["sizes"]} or plan["sizes"] not in [list(SIZES[:i]) for i in (2,3,4)]:
+        raise ValueError("Invalid parent protocol")
     import torch
     if not torch.cuda.is_available() or torch.cuda.device_count()!=1:
         raise ValueError("Existing CUDA-enabled PyTorch with one visible device required")
@@ -164,12 +170,14 @@ def run_portable(destination):
         ident=identity(g)
         mode=target_state()
         summary.update(identity=ident,protocol=plan,unlock_target_state=mode,status="FAILED")
+        with (dest/"plan.json").open("x") as f:
+            json.dump({"identity":ident,"protocol":plan},f,allow_nan=False)
         env=dict(os.environ)
         env.pop("PYTHONOPTIMIZE",None)
         env["CUDA_VISIBLE_DEVICES"]="0"
         env["PYTHONUNBUFFERED"]="1"
         with (dest/"worker.json").open("x") as out,(dest/"worker.log").open("x") as err,(dest/"telemetry.jsonl").open("x") as trace:
-            proc=subprocess.Popen([sys.executable,"-B",str(SOURCE),"--worker"],
+            proc=subprocess.Popen([sys.executable,"-B",str(SOURCE),"--worker",str(dest/"plan.json")],
                                   stdout=out,stderr=err,env=env,start_new_session=True)
             started=time.monotonic()
             try:
@@ -243,6 +251,6 @@ def export_profile(path):
 
 
 if __name__=="__main__":
-    if sys.argv[1:]!=["--worker"]:
+    if len(sys.argv)!=3 or sys.argv[1]!="--worker":
         raise SystemExit("Use tensorctl portable-benchmark --run --out NEW_DIRECTORY")
-    worker()
+    worker(sys.argv[2])

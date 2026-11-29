@@ -28,7 +28,8 @@
 | Training microbatch tuner | CPU CI PASS at e31ef17; hardware validation pending; no settings applied |
 | Community inventory and tiny CUDA smoke | CPU CI PASS at 4b94ab1; external hardware validation pending; reference gates unchanged |
 | Adaptive hardware routing at install/upgrade | CPU CI PASS at 884907e; no automatic GPU execution |
-| Portable GEMM pilot and offline recommendation export | Implemented; CPU and hardware validation pending; no unlock activation |
+| Portable GEMM pilot and offline recommendation export | CPU CI PASS at f026d82; hardware validation pending; no unlock activation |
+| Unified adaptive workflow | Implemented; CPU and hardware validation pending; explicit execution required |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 

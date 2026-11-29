@@ -20,3 +20,7 @@ Architecture profiles are derived from compute capability, not marketing name. A
 The installer prints, rather than persists, a plan so no cached capability becomes stale authorization. It never auto-executes the recommended command. A changed driver/device/resource state requires fresh discovery and independent runtime gates. Next: verified portable benchmark implementations by architecture, validated per configuration using independent reports.
 
 For community candidates who have passed the tiny smoke, an optional separately guarded portable GEMM pilot is implemented; see [portable benchmark](PORTABLE_BENCHMARK.md). It does not replace the reference runners or validate unlock support.
+
+## Unified command
+
+`tensorctl auto` is planning only. `tensorctl auto --run --out NEW_DIRECTORY` explicitly requests the separately guarded portable GEMM pilot and saves `hardware-plan.json`, `benchmark/summary.json`, `profile.json` (if export succeeds) and `summary.json`. Unsupported or blocked configurations do not launch the benchmark. The benchmark rechecks live resources independently; its actual plan is authoritative. This route does not run the historical training tuner, activate unlock or certify hardware. Do not run while other heavy workloads are active.

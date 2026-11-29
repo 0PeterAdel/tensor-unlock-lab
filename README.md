@@ -95,6 +95,8 @@ Use `tensorctl optimize-plan --workload bf16-training` (or `qwen-small`, `qwen-4
 
 ## Experimental benchmarks
 
+**One adaptive workflow:** `tensorctl auto` discovers hardware and proposes a bounded GEMM protocol; `tensorctl auto --run --out NEW_DIRECTORY` explicitly opts in, rechecks the runtime gates and saves the discovery report, benchmark and recommendation profile together. No automatic unlock or system changes. [Adaptive workflow guide](docs/HARDWARE_ROUTING.md).
+
 Portable pilot (non-root Linux, existing CUDA PyTorch): `tensorctl portable-benchmark --run --out NEW_DIRECTORY`. Selects bounded matrix sizes from free VRAM, tests eligible precision modes and exports report-derived recommendations with `tensorctl export-profile --report-file NEW_DIRECTORY/summary.json`. CPU and GPU validation status: see [portable benchmark guide](docs/PORTABLE_BENCHMARK.md). No unlock or system settings applied.
 
 Check readiness without launching a GPU workload: `python3 tensorctl preflight`. An optional `--cooldown 120` waits for stable temperatures and low CPU load. The runner never changes system settings or bypasses thermal gates.
