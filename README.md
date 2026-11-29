@@ -154,13 +154,25 @@ Our chunked FP32 promotion is a custom-kernel correction, not a universal fix to
 
 ## Compatibility
 
+**Community GPU Validation is open!** Start with a sanitized, read-only inventory on your existing NVIDIA driver (Linux or Windows where nvidia-smi is available):
+
+```bash
+git clone https://github.com/0PeterAdel/tensor-unlock-lab.git
+cd tensor-unlock-lab
+python3 lab_community.py
+```
+
+For an idle non-root Linux machine with existing CUDA-enabled PyTorch, optionally run `python3 lab_community.py --smoke` (tiny 256×256 exact-value matrix products, no stress test or unlock). Do not install or change firmware, drivers, boot or power settings for this contribution. [Community testing guide](docs/COMMUNITY_TESTING.md) · [Submit GPU report](https://github.com/0PeterAdel/tensor-unlock-lab/issues/new?template=compatibility.yml). RTX 3050 and 3060 are priority candidates; smoke hardware validation pending.
+
+
 | Device | PCI ID | Status |
 |---|---|---|
 | Acer Predator Helios Neo 16 PHN16-72 / RTX 4060 Laptop 8 GB | 10de:28e0 | Author-tested, one unit |
 | Other RTX 4060 Laptop devices | varies | Unverified; diagnostic reports welcome |
 | Other RTX 40-series laptop and desktop GPUs | varies | Unverified |
-| RTX 30-series / RTX 50-series / other architectures | varies | Unverified |
-| Windows | varies | Unvalidated |
+| RTX 3050 / RTX 3060 (desktop and laptop variants) | varies | Priority community candidates; not yet validated |
+| Other RTX 30-series / RTX 50-series / other architectures | varies | Unverified |
+| Windows | varies | Inventory path implemented; smoke/unlock not validated |
 
 Reference environment: Omarchy/Arch Linux, kernel 7.2.8-9-omarchy, NVIDIA 615.78.08, PyTorch 2.9.1+cu128, i7-14650HX, 16 GB RAM. Compatibility is not transferable solely from a GPU name or PCI ID. See [compatibility record](compatibility/rtx4060-laptop.md).
 

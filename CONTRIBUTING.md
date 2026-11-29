@@ -68,10 +68,10 @@ Use existing Python conventions, the standard library where practical, explicit 
 
 ## Report hardware compatibility
 
-From a Linux checkout, run:
+Start with the separate privacy-minimized community inventory on a machine with nvidia-smi:
 
 ```bash
-python3 tensorctl doctor --json
+python3 lab_community.py
 ```
 
 Review the output and submit a [GPU compatibility report](https://github.com/0PeterAdel/tensor-unlock-lab/issues/new?template=compatibility.yml). A matching GPU name or PCI ID alone does not establish support. You do not need to activate an unlock, change firmware, change your bootloader or run a stress test to participate.
@@ -91,7 +91,7 @@ Distinguish physical dense FLOPS from effective sparse FLOPS, functional correct
 
 ## Safety, privacy and licensing
 
-This is a research preview, not a validated general-purpose installer. Current GPU workload execution is restricted to the reference profile. Do not bypass thermal or compatibility gates, disable security features, install unreviewed kernel modules, or run concurrent heavy workloads for this project. Installation and actual restore are not implemented.
+This is a research preview, not a validated general-purpose installer. Historical GPU benchmark and tuner execution remains restricted to the reference profile. An independent optional tiny community smoke is implemented for non-root Linux; see [community testing](docs/COMMUNITY_TESTING.md). Do not bypass thermal or compatibility gates, disable security features, install unreviewed kernel modules, or run concurrent heavy workloads for this project. Installation and actual restore are not implemented.
 
 Never submit raw private configuration snapshots, credentials, serial numbers, UUIDs, or sensitive logs. Use the [security reporting guidance](SECURITY.md) for vulnerability details instead of public issues. Keep contributions respectful and focused on technical discussion.
 

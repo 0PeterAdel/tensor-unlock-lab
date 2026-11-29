@@ -18,11 +18,30 @@ body:
   - type: textarea
     id: diagnostic
     attributes:
-      label: Sanitized tensorctl doctor --json output
+      label: Sanitized python3 lab_community.py output
       description: Remove serials, usernames, private paths and secrets. Do not change GPU firmware to submit this report.
       render: json
     validations:
       required: true
+  - type: textarea
+    id: smoke
+    attributes:
+      label: Optional community smoke output
+      description: On idle Linux with existing CUDA PyTorch only, run python3 lab_community.py --smoke. BLOCKED and FAIL are useful; do not bypass checks.
+      render: json
+  - type: input
+    id: revision
+    attributes:
+      label: Exact git commit (git rev-parse HEAD)
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Report scope
+      options:
+        - label: I reviewed the output and removed private information. I understand this is not proof of unlock support.
+          required: true
   - type: textarea
     id: notes
     attributes:
