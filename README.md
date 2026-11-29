@@ -22,7 +22,7 @@
 </div>
 
 > [!WARNING]
-> Research preview: currently diagnostics, offline reports and opt-in experimental benchmark wrappers. The original sources are archived in the repository. The native tensor-probe and promoted FP8 accuracy wrappers have passed reference-device runs; three wrappers remain pending. User-local CLI installation is available; automated GPU unlock activation and live system rollback are not implemented. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
+> Research preview: currently diagnostics, offline reports and opt-in experimental benchmark wrappers. The original sources are archived in the repository. The native tensor-probe, promoted FP8 accuracy and INT4/INT8 accuracy wrappers have passed author-reported reference-device runs; GEMM, memory and BF16 training wrappers remain pending. User-local CLI installation is available; automated GPU unlock activation and live system rollback are not implemented. It does not itself unlock a GPU. Firmware-level modifications can cause instability, boot failures, warranty concerns and security risks. Do not disable system security or thermal protections.
 
 ## Why this project?
 
@@ -97,7 +97,7 @@ Use `tensorctl optimize-plan --workload bf16-training` (or `qwen-small`, `qwen-4
 
 Check readiness without launching a GPU workload: `python3 tensorctl preflight`. An optional `--cooldown 120` waits for stable temperatures and low CPU load. The runner never changes system settings or bypasses thermal gates.
 
-List workloads with `python3 tensorctl benchmark`. On the reference laptop only, opt in with `python3 tensorctl benchmark tensor-probe --run --out results/probe-01`. See [requirements and safety limits](docs/BENCHMARKS.md). The tensor-probe wrapper passed 768/768 numerical checks and the promoted FP8 wrapper passed 545,792/545,792 numerical values on the reference device. The integer wrapper stopped at a CPU thermal gate; GEMM and memory wrappers remain pending. See [native probe](research/validation/2026-11-29-tensor-probe.md) and [FP8 validation](research/validation/2026-11-29-fp8.md).
+List workloads with `python3 tensorctl benchmark`. On the reference laptop only, opt in with `python3 tensorctl benchmark tensor-probe --run --out results/probe-01`. See [requirements and safety limits](docs/BENCHMARKS.md). The tensor-probe wrapper passed 768/768 numerical checks and the promoted FP8 wrapper passed 545,792/545,792 numerical values on the reference device. The integer wrapper subsequently passed 98,304/98,304 numerical checks after an earlier preflight block. GEMM, memory and BF16 training wrappers remain pending. See [integer validation](research/validation/2026-11-29-int-accuracy.md). See [native probe](research/validation/2026-11-29-tensor-probe.md) and [FP8 validation](research/validation/2026-11-29-fp8.md).
 
 ## Measured results
 
