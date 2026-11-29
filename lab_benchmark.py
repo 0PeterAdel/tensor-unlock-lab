@@ -3,6 +3,8 @@ import csv
 import hashlib
 import json
 import math
+import re
+import statistics
 import os
 from pathlib import Path
 import platform
@@ -15,6 +17,7 @@ import time
 ROOT = Path(__file__).resolve().parent / "research/original"
 MANIFEST_SHA = "de3d3afebf17fc2256e53a3562f4ded1ae40edbf6243d35b9671530c042f39cd"
 CASES = {
+    "bf16-training": ("benchmarks/real_ai_b4s512.py", "python"),
     "gemm": ("benchmarks/gpu_benchmark.py", "python"),
     "memory": ("benchmarks/memory_bandwidth.py", "python"),
     "tensor-probe": ("benchmarks/native/tensor_probe.cu", "cuda"),
@@ -167,13 +170,15 @@ def stop_group(proc):
         pass
     proc.wait(timeout=5)
 
-def monitored(command, out, telemetry, cwd, timeout=90, baseline=None):
+def monitored(command, out, telemetry, cwd, timeout=90, baseline=None, extra_guard=None):
     env = dict(os.environ)
     env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
     env["CUDA_VISIBLE_DEVICES"] = "0"
     env.pop("PYTHONOPTIMIZE", None)
     env["PYTHONUNBUFFERED"] = "1"
     gate(initial=True)
+    if extra_guard is not None:
+        extra_guard(True)
     if baseline is not None:
         verify_throttle(baseline)
     with out.open("x") as log, telemetry.open("a") as trace:
@@ -185,6 +190,8 @@ def monitored(command, out, telemetry, cwd, timeout=90, baseline=None):
                 if time.monotonic() - start >= timeout:
                     raise ValueError("Workload deadline exceeded")
                 sample = gate()
+                if extra_guard is not None:
+                    extra_guard(False)
                 if baseline is not None:
                     verify_throttle(baseline)
                 trace.write(json.dumps({"elapsed_s":time.monotonic()-start, **sample})+"\n")
@@ -193,6 +200,8 @@ def monitored(command, out, telemetry, cwd, timeout=90, baseline=None):
             if proc.returncode != 0:
                 raise ValueError(f"Child exited {proc.returncode}; inspect {out.name}")
             sample = gate()
+            if extra_guard is not None:
+                extra_guard(False)
             if baseline is not None:
                 verify_throttle(baseline)
             trace.write(json.dumps({"elapsed_s":time.monotonic()-start, **sample})+"\n")
@@ -227,6 +236,77 @@ def check_result(case, output):
         raise ValueError("Missing integer accuracy PASS")
     return {"verification":"PASS","details":"See workload.log"}
 
+def training_mode():
+    target=Path("/sys/module/gpu_unlock/parameters/targets").read_text().strip()
+    if target=="0000:01:00.0":
+        return "unlocked"
+    if target in ("","(null)"):
+        return "stock"
+    raise PreflightBlocked("Unknown training target configuration")
+
+def training_guard(mode, initial=False):
+    from lab_optimize import available_ram
+    if training_mode()!=mode:
+        raise PreflightBlocked("Target configuration changed")
+    if Path("/sys/devices/system/cpu/intel_pstate/no_turbo").read_text().strip()!="1":
+        raise PreflightBlocked("Historical training requires CPU Turbo already disabled; no setting changed")
+    if initial:
+        ram=available_ram()
+        if ram is None or ram<4096:
+            raise PreflightBlocked("Training requires 4096 MiB available host RAM")
+        if gate(initial=True)["free_vram_mib"]<6000:
+            raise PreflightBlocked("Training requires 6000 MiB free VRAM")
+
+def validate_training(summary, trials, mode):
+    from lab_report import positive
+    expected={"status":"PASS","mode":mode,"model":"HuggingFaceTB/SmolLM2-135M",
+              "precision":"bf16","parameters":134515008,"batch":4,"sequence":512,
+              "seed":20261128,"optimizer":"AdamW","learning_rate":1e-5,
+              "inference_trials":20,"training_trials":30}
+    if any(summary.get(k)!=v for k,v in expected.items()):
+        raise ValueError("Unexpected training protocol metadata")
+    revision=summary.get("model_commit")
+    if not isinstance(revision,str) or not re.fullmatch("[0-9a-f]{40}",revision):
+        raise ValueError("Missing exact model revision")
+    for key in ("torch","cuda","gpu"):
+        if not isinstance(summary.get(key),str) or not summary[key]:
+            raise ValueError("Missing training environment metadata")
+    for kind,count in (("inference",20),("training",30)):
+        rows=trials[kind]
+        if not isinstance(rows,list) or [r["step"] for r in rows]!=list(range(1,count+1)):
+            raise ValueError("Incomplete training trial sequence")
+        for row in rows:
+            ms=positive(row,"gpu_ms")
+            positive(row,"wall_seconds")
+            rate=positive(row,"tokens_per_second")
+            if not math.isclose(rate,2048000/ms,rel_tol=1e-8):
+                raise ValueError("Inconsistent token rate")
+            if kind=="training":
+                positive(row,"loss")
+        median=statistics.median(r["tokens_per_second"] for r in rows)
+        if not math.isclose(positive(summary,"median_"+kind+"_tps"),median,rel_tol=1e-8):
+            raise ValueError("Training median differs from trials")
+    rows=trials["training"]
+    if not math.isclose(positive(summary,"median_training_wall_ms"),statistics.median(r["wall_seconds"]*1000 for r in rows),rel_tol=1e-8):
+        raise ValueError("Training wall median differs from trials")
+    for key, row in (("initial_measured_loss",rows[0]),("final_measured_loss",rows[-1])):
+        if positive(summary,key)!=row["loss"]:
+            raise ValueError("Loss summary differs from trials")
+    for key in ("inference_peak_allocated_mib","training_peak_allocated_mib","training_peak_reserved_mib"):
+        positive(summary,key)
+    return summary
+
+def training_result(dest, mode):
+    from lab_report import load
+    reports=list((dest/"reports").glob("real-ai-b4s512-*/summary.json"))
+    if len(reports)!=1:
+        raise ValueError("Expected exactly one training report")
+    data,_=load(reports[0])
+    trials,_=load(reports[0].with_name("trials.json"))
+    result=validate_training(data,trials,mode)
+    return {"training_summary":result,"summary_path":str(reports[0].relative_to(dest)),
+            "notice":"Synthetic-input real-model experiment; no model quality or automatic tuning claim."}
+
 def run(case, destination, cooldown_seconds=0):
     source, kind = verified_source(case)
     compiler = shutil.which("nvcc") if kind == "cuda" else None
@@ -239,6 +319,12 @@ def run(case, destination, cooldown_seconds=0):
                "notice":"Experimental reference profile; sampled safety checks cannot guarantee hardware stability."}
     try:
         summary["initial"] = cooldown(cooldown_seconds)
+        mode = None
+        extra_guard = None
+        if case == "bf16-training":
+            mode = training_mode()
+            training_guard(mode, True)
+            extra_guard = lambda initial: training_guard(mode, initial)
         baseline = throttle_counts()
         summary["throttle_counter_values_before"] = sorted(baseline.values())
         if kind == "cuda":
@@ -252,11 +338,13 @@ def run(case, destination, cooldown_seconds=0):
             command = [str(binary)]
         else:
             command = [sys.executable,str(source)]
+            if case == "bf16-training":
+                command.append("bf16")
         summary["phase"] = "workload"
-        monitored(command,dest/"workload.log",dest/"telemetry.jsonl",dest,baseline=baseline)
+        monitored(command,dest/"workload.log",dest/"telemetry.jsonl",dest,baseline=baseline,extra_guard=extra_guard)
         summary["phase"] = "verification"
         verify_throttle(baseline)
-        summary["result"] = check_result(case,(dest/"workload.log").read_text())
+        summary["result"] = training_result(dest,mode) if case == "bf16-training" else check_result(case,(dest/"workload.log").read_text())
         summary["status"] = "PASS"
         summary["phase"] = "complete"
     except (Exception, KeyboardInterrupt) as exc:
