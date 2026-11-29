@@ -18,7 +18,7 @@ MANIFEST_SHA = "de3d3afebf17fc2256e53a3562f4ded1ae40edbf6243d35b9671530c042f39cd
 CORE_V1 = ("tensorctl","lab_report.py","lab_benchmark.py","lab_setup.py","lab_backup.py",
         "lab_recovery.py","lab_boot_archive.py","lab_packages.py","lab_package_bundle.py",
         "lab_rehearsal.py","LICENSE","NOTICE")
-CORE = CORE_V1 + ("lab_optimize.py","lab_autotune.py","lab_training_tune.py","lab_community.py","lab_hardware.py")
+CORE = CORE_V1 + ("lab_optimize.py","lab_autotune.py","lab_training_tune.py","lab_community.py","lab_hardware.py","lab_portable.py")
 RESEARCH = "research/original/"
 MARKER = "install-manifest.json"
 

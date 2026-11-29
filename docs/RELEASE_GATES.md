@@ -25,9 +25,10 @@
 | Experimental forward microbatch tuner | Initial run PASS at b5f65b8; 102/102 local tests and CI PASS; microbatch 4 retained, 0% gain over baseline; schema 2 PASS at ac30a09; 107/107 local tests and CI PASS; both smaller batches rejected; no settings applied |
 | FP32-reference precision audit | 111/111 local tests and CI PASS at 7b7e966; unlocked audit complete, 3/3 FP32 and 0/3 BF16 strict agreement; fresh stock audit deferred by maintainer; no selection or settings applied |
 | Offline precision audit comparison | 115/115 local CPU tests and CI PASS at 08e9787; fresh matched stock evidence deferred |
-| Training microbatch tuner | Implemented; CPU and hardware validation pending; no settings applied |
-| Community inventory and tiny CUDA smoke | Implemented; CPU and external hardware validation pending; reference gates unchanged |
-| Adaptive hardware routing at install/upgrade | Implemented; CPU validation pending; no automatic GPU execution |
+| Training microbatch tuner | CPU CI PASS at e31ef17; hardware validation pending; no settings applied |
+| Community inventory and tiny CUDA smoke | CPU CI PASS at 4b94ab1; external hardware validation pending; reference gates unchanged |
+| Adaptive hardware routing at install/upgrade | CPU CI PASS at 884907e; no automatic GPU execution |
+| Portable GEMM pilot and offline recommendation export | Implemented; CPU and hardware validation pending; no unlock activation |
 | Firmware installation, complete recovery coverage and recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 

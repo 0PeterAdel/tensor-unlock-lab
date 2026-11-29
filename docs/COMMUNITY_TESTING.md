@@ -44,3 +44,5 @@ L0/L1 do not establish unlock compatibility or acceleration. L2–L4 are not ava
 Recruit owners of Ampere/Ada/Turing/Blackwell devices and university lab operators who have permission to run read-only inventory. Hosted notebooks can test ordinary CUDA portability when a GPU is assigned, not kernel/firmware unlock activation. Managed environments often lack CPU sensors or expose multiple GPUs, so the local smoke may correctly block. No paid access needed for the contribution workflow.
 
 Use `python3 lab_hardware.py` (or installed `tensorctl hardware-plan`) for an adaptive next-step recommendation. This is a read-only route, not approval to execute or proof of unlock support. Windows users can use `python lab_hardware.py` directly; the user-local installer is still Linux-only.
+
+After the tiny smoke, the optional experimental portable benchmark is available on eligible Linux systems. Read [portable benchmark](PORTABLE_BENCHMARK.md) before opting in; hardware validation is pending. Report failures, do not bypass gates.
