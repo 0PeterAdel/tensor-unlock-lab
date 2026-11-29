@@ -21,3 +21,9 @@ Already configured devices must not be reinstalled simply to test planning.
 ## Current-configuration snapshot
 
 Run `python3 tensorctl backup-config --out "$HOME/tensorctl-config-snapshot"` with a new directory and existing parent. Verify it later with `python3 tensorctl verify-backup --out "$HOME/tensorctl-config-snapshot"`. The four selected setup configuration paths are copied byte-for-byte when present, absent paths are recorded, files are bounded and leaf symlinks refused. The output directory and files use private permissions. SHA-256 verifies contents against the local manifest, not authenticity or bootability. Incomplete output may remain on failure; never treat it as verified. Do not publish snapshot contents: configuration can contain private parameters. No system configuration is modified, no root is required. This captures current settings only, not a stock backup, full ESP/UKI/initramfs/package inventory, or a recovery image. Restore and installation remain disabled.
+
+## Boot inventory and rollback planning
+
+`python3 tensorctl boot-inventory` enumerates selected boot artifact metadata under `/boot`, `/efi` and `/boot/efi`, detects available kernel module directories and queries mount targets/types. Paths may overlap; inaccessible paths and symlinks require manual review. The scan is bounded and does not copy boot files, establish package ownership or prove EFI coverage. No device identifiers or mount options are requested.
+
+`python3 tensorctl rollback-plan --out PATH_TO_PRIVATE_SNAPSHOT` verifies the selected configuration snapshot and compares it with current files. Changed, newly present and missing paths are flagged for review. Unchanged files need no configuration action. No files are restored or deleted. This is not an automatic recovery procedure; execution remains prohibited.

@@ -11,7 +11,8 @@
 | Read-only preflight, bounded cooldown, throttle monitoring | Implemented; pending validation |
 | Setup planning | Reference-device author transcript PASS (32f3d62); CPU CI passed; execution prohibited |
 | Current configuration snapshot and integrity verification | Reference-device author transcript PASS (c66a561); 4/4 selected files, 43/43 local tests; not full recovery |
-| Firmware installation, recovery, rollback | Not implemented |
+| Boot artifact inventory and configuration rollback planning | Implemented; pending validation; no restore execution |
+| Firmware installation, full boot backup, recovery execution | Not implemented |
 | Release v0.1.0 | Not authorized by validation yet |
 
 The historical archive can be imported without root access:
