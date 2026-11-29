@@ -71,14 +71,10 @@ def locations(home):
 def absent(path):
     return not os.path.lexists(path)
 
-def install(source,home):
-    target,link=locations(home)
-    if not absent(target) or not absent(link):
-        raise ValueError("Install destination already exists; no overwrite")
+def stage_payload(source,target):
     items=payload(source,target)
     manifest={name:digest(data) for name,data in sorted(items.items())}
     stage=Path(tempfile.mkdtemp(prefix=".tensorctl-",dir=target.parent))
-    published=False
     try:
         for name,data in items.items():
             path=stage/name
@@ -89,19 +85,30 @@ def install(source,home):
         (stage/MARKER).chmod(0o600)
         subprocess.run([sys.executable,"-B",str(stage/"tensorctl"),"--help"],
                        check=True,capture_output=True,text=True,timeout=20)
+        verify_install(stage)
+        return stage,len(items)
+    except BaseException:
+        shutil.rmtree(stage)
+        raise
+
+def install(source,home):
+    target,link=locations(home)
+    if not absent(target) or not absent(link):
+        raise ValueError("Install destination already exists; no overwrite")
+    stage,count=stage_payload(source,target)
+    try:
         if not absent(target) or not absent(link):
             raise ValueError("Install destination changed")
         stage.rename(target)
-        published=True
         try:
             link.symlink_to(target/"launch")
         except OSError:
             # Leave the complete, verified tree for explicit inspection/removal.
             raise ValueError("Launcher creation failed; installed directory retained")
-        return {"status":"INSTALLED","launcher":str(link),"files":len(items),
+        return {"status":"INSTALLED","launcher":str(link),"files":count,
                 "gpu_unlock_changed":False}
     finally:
-        if not published:
+        if stage.exists():
             shutil.rmtree(stage)
 
 def verify_install(target):
@@ -128,6 +135,37 @@ def verify_install(target):
             raise ValueError("Installation changed; manual review required")
     return files
 
+def upgrade(source,home):
+    target,link=locations(home)
+    old=verify_install(target)
+    if not link.is_symlink() or os.readlink(link)!=str(target/"launch"):
+        raise ValueError("Launcher is not owned by this installation")
+    stage,count=stage_payload(source,target)
+    # Keep the previous tree in a private directory, including on interruption.
+    recovery=Path(tempfile.mkdtemp(prefix=".tensorctl-previous-",dir=target.parent))
+    previous=recovery/"installation"
+    try:
+        if verify_install(target)!=old or not link.is_symlink() or os.readlink(link)!=str(target/"launch"):
+            raise ValueError("Installation changed during upgrade")
+        target.rename(previous)
+        try:
+            stage.rename(target)
+            verify_install(target)
+            subprocess.run([sys.executable,"-B",str(target/"tensorctl"),"--help"],
+                           check=True,capture_output=True,text=True,timeout=20)
+        except BaseException:
+            if not absent(target):
+                target.rename(recovery/"failed-installation")
+            previous.rename(target)
+            raise
+        return {"status":"UPGRADED","launcher":str(link),"files":count,
+                "previous_installation":str(previous),"gpu_unlock_changed":False}
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage)
+        if not any(recovery.iterdir()):
+            recovery.rmdir()
+
 def uninstall(home):
     target,link=locations(home)
     verify_install(target)
@@ -140,12 +178,17 @@ def uninstall(home):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command",choices=("install","uninstall"),nargs="?",default="install")
+    parser.add_argument("command",choices=("install","upgrade","uninstall"),nargs="?",default="install")
     args=parser.parse_args()
     if platform.system()!="Linux" or os.geteuid()==0 or sys.version_info<(3,11):
         parser.exit(1,"Linux, Python 3.11+ and a normal user required. Do not use sudo.\n")
     try:
-        result=install(SOURCE,Path.home()) if args.command=="install" else uninstall(Path.home())
+        if args.command=="install":
+            result=install(SOURCE,Path.home())
+        elif args.command=="upgrade":
+            result=upgrade(SOURCE,Path.home())
+        else:
+            result=uninstall(Path.home())
         print(json.dumps(result,indent=2))
     except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as exc:
         parser.exit(1,f"CLI setup stopped: {exc}\n")

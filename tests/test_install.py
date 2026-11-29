@@ -49,3 +49,35 @@ class InstallTests(unittest.TestCase):
         target,link=installer.locations(self.home)
         self.assertFalse(target.exists())
         self.assertFalse(link.is_symlink())
+
+    def test_upgrade(self):
+        installer.install(SOURCE,self.home)
+        result=installer.upgrade(SOURCE,self.home)
+        target,link=installer.locations(self.home)
+        self.assertEqual(result["status"],"UPGRADED")
+        self.assertEqual(installer.verify_install(target),installer.verify_install(Path(result["previous_installation"])))
+        self.assertTrue(link.is_symlink())
+
+    def test_upgrade_refuses_changed_install(self):
+        installer.install(SOURCE,self.home)
+        target,link=installer.locations(self.home)
+        (target/"NOTICE").write_text("changed")
+        with self.assertRaises(ValueError):
+            installer.upgrade(SOURCE,self.home)
+        self.assertEqual((target/"NOTICE").read_text(),"changed")
+        self.assertTrue(link.is_symlink())
+
+    def test_upgrade_smoke_failure_restores_previous(self):
+        installer.install(SOURCE,self.home)
+        target,link=installer.locations(self.home)
+        baseline=installer.verify_install(target)
+        original=installer.subprocess.run
+        def fail_published(command,**kwargs):
+            if str(target/"tensorctl") in command:
+                raise OSError("published smoke failure")
+            return original(command,**kwargs)
+        with patch.object(installer.subprocess,"run",side_effect=fail_published):
+            with self.assertRaises(OSError):
+                installer.upgrade(SOURCE,self.home)
+        self.assertEqual(installer.verify_install(target),baseline)
+        self.assertTrue(link.is_symlink())
